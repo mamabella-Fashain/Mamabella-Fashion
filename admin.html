@@ -3,31 +3,46 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MamaBella Admin</title>
+<title>MamaBella Admin Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:15px;background:#101010;color:white;font-family:Arial}
-.wrap{max-width:900px;margin:auto}
+.wrap{max-width:950px;margin:auto}
 h1,h2{color:#d6b45b}
 h1{text-align:center}
 .card,.order{background:#202020;padding:16px;border-radius:12px;margin:15px 0}
-input,textarea,button,select{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;font-size:16px}
+input,textarea,button,select{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;font-size:15px}
 input,textarea,select{background:white;color:#111}
-button{background:#d6b45b;color:#111;font-weight:bold}
+button{background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.6}
-.whatsapp{background:#25D366;color:white}
-.danger{background:#b83232;color:white}
-.hidden{display:none}
+.hidden{display:none!important}
 .small{color:#ccc;font-size:13px}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}
+.nav button{padding:14px 5px}
+.nav button.active{background:#fff;color:#111}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#303030;padding:16px;border-radius:10px;text-align:center}
+.stat strong{display:block;color:#d6b45b;font-size:25px;margin-top:8px}
 .sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .sizes label{background:#333;padding:10px;border-radius:6px;text-align:center}
 .sizes input{width:auto;margin:0 5px 0 0}
 .product{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}
-.product img{width:80px;height:80px;object-fit:cover;border-radius:8px}
-.product-info{flex:1}
+.product img{width:75px;height:75px;object-fit:cover;border-radius:8px}
+.product-info{flex:1;min-width:0}
+.danger{background:#b83232;color:white}
+.whatsapp{background:#25D366;color:white}
+.order{border:1px solid #444}
+.order p{overflow-wrap:anywhere}
+@media(max-width:500px){
+.stats{grid-template-columns:repeat(2,1fr)}
+.product{align-items:flex-start}
+.product img{width:65px;height:65px}
+}
 </style>
 </head>
+
 <body>
 <div class="wrap">
 <h1>MAMABELLA ADMIN</h1>
@@ -41,14 +56,39 @@ button:disabled{opacity:.6}
 </div>
 
 <div id="dashboard" class="hidden">
+
+<div class="nav">
+<button id="tabDashboard" class="active" onclick="showTab('home')">DASHBOARD</button>
+<button id="tabProducts" onclick="showTab('products')">PRODUCTS</button>
+<button id="tabOrders" onclick="showTab('orders')">ORDERS</button>
+</div>
+
+<!-- DASHBOARD TAB -->
+<section id="homeTab">
+<div class="card">
+<h2>Dashboard Overview</h2>
+<div class="stats">
+<div class="stat">Total Products<strong id="totalProducts">0</strong></div>
+<div class="stat">Total Orders<strong id="totalOrders">0</strong></div>
+<div class="stat">New Orders<strong id="newOrders">0</strong></div>
+<div class="stat">Processing<strong id="processingOrders">0</strong></div>
+<div class="stat">Shipped<strong id="shippedOrders">0</strong></div>
+<div class="stat">Delivered<strong id="deliveredOrders">0</strong></div>
+</div>
+<button onclick="refreshAll()">REFRESH DASHBOARD</button>
+</div>
+</section>
+
+<!-- PRODUCTS TAB -->
+<section id="productsTab" class="hidden">
 <div class="card">
 <h2>ADD NEW PRODUCT</h2>
+
 <input id="productName" placeholder="Product Name">
 <input id="productPrice" type="number" min="0" placeholder="Price NPR">
 <textarea id="productDescription" placeholder="Product Description"></textarea>
 
 <h3>AVAILABLE SIZES</h3>
-<p class="small">Product ke available sizes select karein.</p>
 <div class="sizes">
 <label><input class="sizeChoice" type="checkbox" value="28">28</label>
 <label><input class="sizeChoice" type="checkbox" value="30">30</label>
@@ -63,7 +103,6 @@ button:disabled{opacity:.6}
 </div>
 
 <h3>AVAILABLE COLORS</h3>
-<p class="small">Product ke available colors select karein.</p>
 <div class="sizes">
 <label><input class="colorChoice" type="checkbox" value="Peach">Peach</label>
 <label><input class="colorChoice" type="checkbox" value="Steel Blue">Steel Blue</label>
@@ -85,18 +124,27 @@ button:disabled{opacity:.6}
 <input id="productPhoto" type="file" accept="image/*">
 <button id="saveBtn" onclick="addProduct()">ADD PRODUCT</button>
 <p id="productMsg"></p>
+</div>
 
+<div class="card">
 <h2>MY PRODUCTS</h2>
 <button onclick="loadProducts()">REFRESH PRODUCTS</button>
 <div id="products">Loading...</div>
 </div>
+</section>
 
+<!-- ORDERS TAB -->
+<section id="ordersTab" class="hidden">
 <div class="card">
-<h2>ORDERS DASHBOARD</h2>
+<h2>ORDERS MANAGEMENT</h2>
 <button onclick="loadOrders()">REFRESH ORDERS</button>
-<button onclick="logoutAdmin()">LOGOUT</button>
 <p id="message"></p>
 <div id="orders">Loading...</div>
+</div>
+</section>
+
+<div class="card">
+<button class="danger" onclick="logoutAdmin()">LOGOUT</button>
 </div>
 </div>
 </div>
@@ -105,8 +153,18 @@ button:disabled{opacity:.6}
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
 const ADMIN_EMAIL="mamabella2026@outlook.com";
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentOrders=[];
+
+function showTab(tab){
+ ["home","products","orders"].forEach(t=>{
+  document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab);
+ });
+ document.getElementById("tabDashboard").classList.toggle("active",tab==="home");
+ document.getElementById("tabProducts").classList.toggle("active",tab==="products");
+ document.getElementById("tabOrders").classList.toggle("active",tab==="orders");
+}
 
 async function loginAdmin(){
  const msg=document.getElementById("loginMsg");
@@ -123,8 +181,13 @@ async function loginAdmin(){
  }
  document.getElementById("login").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
- loadProducts();
- loadOrders();
+ showTab("home");
+ refreshAll();
+}
+
+async function refreshAll(){
+ await Promise.all([loadProducts(),loadOrders()]);
+ updateStats();
 }
 
 async function addProduct(){
@@ -150,15 +213,11 @@ async function addProduct(){
   const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
   const path=Date.now()+"_"+safe;
 
-  const {error:upError}=await db.storage
-   .from("product-images")
+  const {error:upError}=await db.storage.from("product-images")
    .upload(path,file,{contentType:file.type});
-
   if(upError)throw upError;
 
-  const {data:url}=db.storage
-   .from("product-images")
-   .getPublicUrl(path);
+  const {data:url}=db.storage.from("product-images").getPublicUrl(path);
 
   const {error:dbError}=await db.from("products").insert({
    name:name,
@@ -169,7 +228,6 @@ async function addProduct(){
    image_url:url.publicUrl,
    active:true
   });
-
   if(dbError)throw dbError;
 
   msg.textContent="Product successfully added!";
@@ -178,8 +236,9 @@ async function addProduct(){
   document.getElementById("productDescription").value="";
   document.getElementById("productPhoto").value="";
   document.querySelectorAll(".sizeChoice,.colorChoice").forEach(x=>x.checked=false);
-  await loadProducts();
 
+  await loadProducts();
+  updateStats();
  }catch(e){
   msg.textContent="Error: "+e.message;
  }
@@ -193,7 +252,7 @@ async function loadProducts(){
   .select("*").order("created_at",{ascending:false});
 
  if(error){box.textContent=error.message;return;}
- if(!data.length){box.textContent="No products yet";return;}
+ if(!data.length){box.textContent="No products yet";updateStats(0);return;}
 
  box.innerHTML="";
  data.forEach(p=>{
@@ -206,14 +265,19 @@ async function loadProducts(){
 
   const info=document.createElement("div");
   info.className="product-info";
+
   const name=document.createElement("strong");
   name.textContent=p.name;
+
   const price=document.createElement("p");
   price.textContent="NPR "+p.price;
+
   const sizes=document.createElement("p");
   sizes.textContent="Sizes: "+((p.sizes||[]).join(", ")||"Not set");
+
   const colors=document.createElement("p");
   colors.textContent="Colors: "+((p.colors||[]).join(", ")||"Not set");
+
   info.append(name,price,sizes,colors);
 
   const del=document.createElement("button");
@@ -224,13 +288,14 @@ async function loadProducts(){
   row.append(img,info,del);
   box.appendChild(row);
  });
+ updateStats(data.length);
 }
 
 async function deleteProduct(id){
  if(!confirm("Delete this product?"))return;
  const {error}=await db.from("products").delete().eq("id",id);
  if(error){alert(error.message);return;}
- loadProducts();
+ await loadProducts();
 }
 
 async function loadOrders(){
@@ -241,10 +306,16 @@ async function loadOrders(){
   .select("*").order("created_at",{ascending:false});
 
  if(error){box.textContent=error.message;return;}
- currentOrders=data||[];
- if(!currentOrders.length){box.textContent="No orders yet";return;}
 
+ currentOrders=data||[];
  box.innerHTML="";
+
+ if(!currentOrders.length){
+  box.textContent="No orders yet";
+  updateStats();
+  return;
+ }
+
  currentOrders.forEach(o=>{
   const div=document.createElement("div");
   div.className="order";
@@ -270,14 +341,13 @@ async function loadOrders(){
   });
 
   const select=document.createElement("select");
-  ["New","Confirmed","Processing","Shipped","Delivered","Cancelled"]
-   .forEach(s=>{
-    const op=document.createElement("option");
-    op.value=s;
-    op.textContent=s;
-    if(s===o.status)op.selected=true;
-    select.appendChild(op);
-   });
+  ["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].forEach(s=>{
+   const op=document.createElement("option");
+   op.value=s;
+   op.textContent=s;
+   if(s===o.status)op.selected=true;
+   select.appendChild(op);
+  });
 
   select.onchange=()=>updateStatus(o.id,select.value);
   div.appendChild(select);
@@ -290,6 +360,18 @@ async function loadOrders(){
 
   box.appendChild(div);
  });
+ updateStats();
+}
+
+function updateStats(productCount){
+ if(typeof productCount==="number"){
+  document.getElementById("totalProducts").textContent=productCount;
+ }
+ document.getElementById("totalOrders").textContent=currentOrders.length;
+ document.getElementById("newOrders").textContent=currentOrders.filter(o=>o.status==="New").length;
+ document.getElementById("processingOrders").textContent=currentOrders.filter(o=>o.status==="Processing").length;
+ document.getElementById("shippedOrders").textContent=currentOrders.filter(o=>o.status==="Shipped").length;
+ document.getElementById("deliveredOrders").textContent=currentOrders.filter(o=>o.status==="Delivered").length;
 }
 
 async function updateStatus(id,status){
