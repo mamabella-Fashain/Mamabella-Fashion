@@ -29,6 +29,7 @@ label{display:block;color:#ddd;margin-top:8px}
 .product,.order{border:1px solid #555;border-radius:9px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
 .product img{width:100px;height:100px;object-fit:contain;background:#333;border-radius:7px}
 .small{color:#bbb;font-size:13px}
+#logoPreview{display:none;object-fit:fill;max-width:100%;max-height:none;background:transparent;padding:0;margin:10px 0}
 </style>
 </head>
 <body>
@@ -155,7 +156,7 @@ label{display:block;color:#ddd;margin-top:8px}
 
 <div class="card">
 <h3>Current Logo</h3>
-<img id="logoPreview" style="display:none;object-fit:contain;background:#333;padding:8px;max-width:100%">
+<img id="logoPreview" alt="MamaBella Logo">
 <p id="logoStatus"></p>
 <label>Upload New Logo</label>
 <input type="file" id="logoFile" accept="image/*">
@@ -454,6 +455,7 @@ const text="MamaBella Order Update\nTracking: "+(o.order_code||"-")+
 window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(text),"_blank");
 }
 
+/* LOGO SETTINGS */
 async function loadLogo(){
 const {data,error}=await db.from("site_settings")
 .select("logo_url,logo_width,logo_height")
@@ -467,19 +469,23 @@ return;
 const preview=document.getElementById("logoPreview");
 
 if(data){
-const width=data.logo_width||150;
-const height=data.logo_height||60;
+const width=Number(data.logo_width)||150;
+const height=Number(data.logo_height)||60;
 
 document.getElementById("logoWidth").value=width;
 document.getElementById("logoHeight").value=height;
 document.getElementById("dashboardLogoWidth").value=width;
 document.getElementById("dashboardLogoHeight").value=height;
 
+preview.style.width=width+"px";
+preview.style.height=height+"px";
+preview.style.maxWidth="100%";
+preview.style.maxHeight="none";
+preview.style.objectFit="fill";
+
 if(data.logo_url){
 preview.src=data.logo_url+"?v="+Date.now();
 preview.style.display="block";
-preview.style.width=width+"px";
-preview.style.height=height+"px";
 msg("logoStatus","Current shop logo");
 }else{
 preview.style.display="none";
@@ -540,14 +546,9 @@ const dashboardHeight=document.getElementById("dashboardLogoHeight");
 const settingsWidth=document.getElementById("logoWidth");
 const settingsHeight=document.getElementById("logoHeight");
 
-const width=Number(
-document.getElementById("homeTab").classList.contains("hidden")
-?settingsWidth.value:dashboardWidth.value
-);
-const height=Number(
-document.getElementById("homeTab").classList.contains("hidden")
-?settingsHeight.value:dashboardHeight.value
-);
+const useSettings=!document.getElementById("homeTab").classList.contains("hidden");
+const width=Number(useSettings?settingsWidth.value:dashboardWidth.value);
+const height=Number(useSettings?settingsHeight.value:dashboardHeight.value);
 
 if(!Number.isFinite(width)||!Number.isFinite(height)||
 width<50||width>300||height<30||height>150){
@@ -559,13 +560,20 @@ return;
 msg("dashboardLogoSizeMsg","Saving...");
 msg("logoSizeMsg","Saving...");
 
-const {error}=await db.from("site_settings")
+const {data,error}=await db.from("site_settings")
 .update({logo_width:width,logo_height:height})
-.eq("id",1);
+.eq("id",1)
+.select("id,logo_width,logo_height");
 
 if(error){
 msg("dashboardLogoSizeMsg","Error: "+error.message);
 msg("logoSizeMsg","Error: "+error.message);
+return;
+}
+
+if(!data||!data.length){
+msg("dashboardLogoSizeMsg","No settings row updated. Check site_settings id=1.");
+msg("logoSizeMsg","No settings row updated. Check site_settings id=1.");
 return;
 }
 
