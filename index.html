@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111">
 <title>MamaBella | Premium Clothing</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f7f6f2;color:#171717}
@@ -23,6 +22,7 @@ h2{text-align:center}
 .product img{width:100%;height:230px;object-fit:cover}
 .price{font-weight:bold;color:#9a7626;font-size:18px}
 button{background:#b18b36;color:white;border:0;padding:13px 20px;border-radius:5px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
 .order{background:white;border-radius:10px;padding:22px;max-width:600px;margin:auto}
 input,select,textarea{width:100%;padding:13px;margin:7px 0 15px;border:1px solid #ccc;border-radius:5px;font-size:15px}
 label{font-weight:bold}
@@ -139,10 +139,13 @@ Order is confirmed only after MamaBella contacts you.
 <h2>Track Your Order</h2>
 <div class="order">
 <p>Enter your Order ID and Phone Number.</p>
+
 <label>Order ID</label>
-<input id="trackId" placeholder="Enter Order ID">
+<input id="trackId" placeholder="Example: MB-2026-ABCDE">
+
 <label>Phone Number</label>
 <input id="trackPhone" type="tel" placeholder="Enter Phone Number">
+
 <button id="trackButton" onclick="trackOrder()">CHECK ORDER STATUS</button>
 <div id="trackResult"></div>
 </div>
@@ -190,16 +193,23 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
 
  try{
   const response=await fetch(
-   SUPABASE_URL+"/rest/v1/customer_orders",
+   SUPABASE_URL+"/rest/v1/rpc/place_customer_order",
    {
     method:"POST",
     headers:{
      "apikey":SUPABASE_KEY,
      "Authorization":"Bearer "+SUPABASE_KEY,
-     "Content-Type":"application/json",
-     "Prefer":"return=representation"
+     "Content-Type":"application/json"
     },
-    body:JSON.stringify(order)
+    body:JSON.stringify({
+     p_customer_name:order.customer_name,
+     p_phone:order.phone,
+     p_product:order.product,
+     p_size:order.size,
+     p_quantity:order.quantity,
+     p_address:order.address,
+     p_details:order.details
+    })
    }
   );
 
@@ -207,14 +217,17 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
    throw new Error(await response.text());
   }
 
-  const saved=await response.json();
-  const orderId=saved && saved[0] ? saved[0].id : "";
+  const orderCode=await response.json();
 
-  status.textContent="Order saved successfully! Opening WhatsApp...";
+  if(typeof orderCode!=="string" || !orderCode){
+   throw new Error("Order ID was not returned by database.");
+  }
+
+  status.textContent="Order saved! Your Order ID: "+orderCode+". Opening WhatsApp...";
 
   const message=
    "MAMABELLA CUSTOMER ORDER\n\n"+
-   "Order ID: "+orderId+"\n"+
+   "Order ID: "+orderCode+"\n"+
    "Name: "+order.customer_name+"\n"+
    "Phone: "+order.phone+"\n"+
    "Product: "+order.product+"\n"+
@@ -229,7 +242,7 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
 
  }catch(error){
   console.error(error);
-  status.textContent="Order could not be saved. Please try again or contact MamaBella.";
+  status.textContent="Order could not be saved. Please try again. "+error.message;
   button.disabled=false;
   button.textContent="SEND ORDER ON WHATSAPP";
  }
@@ -275,23 +288,18 @@ async function trackOrder(){
    return;
   }
 
-  const o=Array.isArray(data)?data[0]:data;
-  if(!o){
-   result.textContent="Order not found.";
-   return;
-  }
+  result.textContent="";
 
-  result.innerHTML="";
-  const h=document.createElement("h3");
-  h.textContent="Your Order Details";
-  result.appendChild(h);
+  const heading=document.createElement("h3");
+  heading.textContent="Your Order Details";
+  result.appendChild(heading);
 
   [
-   "Order ID: "+id,
-   "Product: "+(o.product||""),
-   "Size: "+(o.size||""),
-   "Quantity: "+(o.quantity||""),
-   "Order Status: "+(o.status||"New")
+   "Order ID: "+(data.order_code||id),
+   "Product: "+(data.product||""),
+   "Size: "+(data.size||""),
+   "Quantity: "+(data.quantity||""),
+   "Order Status: "+(data.status||"New")
   ].forEach(function(value){
    const p=document.createElement("p");
    p.textContent=value;
@@ -305,5 +313,6 @@ async function trackOrder(){
  }
 }
 </script>
+
 </body>
 </html>
