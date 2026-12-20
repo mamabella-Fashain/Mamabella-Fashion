@@ -20,7 +20,7 @@ button:disabled{opacity:.6}
 .danger{background:#b83232;color:white}
 .hidden{display:none}
 .small{color:#ccc;font-size:13px}
-.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .sizes label{background:#333;padding:10px;border-radius:6px;text-align:center}
 .sizes input{width:auto;margin:0 5px 0 0}
 .product{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}
@@ -48,7 +48,7 @@ button:disabled{opacity:.6}
 <textarea id="productDescription" placeholder="Product Description"></textarea>
 
 <h3>AVAILABLE SIZES</h3>
-<p class="small">Product ke hisab se sizes select karein.</p>
+<p class="small">Product ke available sizes select karein.</p>
 <div class="sizes">
 <label><input class="sizeChoice" type="checkbox" value="28">28</label>
 <label><input class="sizeChoice" type="checkbox" value="30">30</label>
@@ -60,6 +60,25 @@ button:disabled{opacity:.6}
 <label><input class="sizeChoice" type="checkbox" value="L">L</label>
 <label><input class="sizeChoice" type="checkbox" value="XL">XL</label>
 <label><input class="sizeChoice" type="checkbox" value="XXL">XXL</label>
+</div>
+
+<h3>AVAILABLE COLORS</h3>
+<p class="small">Product ke available colors select karein.</p>
+<div class="sizes">
+<label><input class="colorChoice" type="checkbox" value="Peach">Peach</label>
+<label><input class="colorChoice" type="checkbox" value="Steel Blue">Steel Blue</label>
+<label><input class="colorChoice" type="checkbox" value="Navy Blue">Navy Blue</label>
+<label><input class="colorChoice" type="checkbox" value="Olive Green">Olive Green</label>
+<label><input class="colorChoice" type="checkbox" value="Maroon">Maroon</label>
+<label><input class="colorChoice" type="checkbox" value="Beige">Beige</label>
+<label><input class="colorChoice" type="checkbox" value="Cream">Cream</label>
+<label><input class="colorChoice" type="checkbox" value="Sand Beige">Sand Beige</label>
+<label><input class="colorChoice" type="checkbox" value="Aqua Green">Aqua Green</label>
+<label><input class="colorChoice" type="checkbox" value="Lavender">Lavender</label>
+<label><input class="colorChoice" type="checkbox" value="Army Green">Army Green</label>
+<label><input class="colorChoice" type="checkbox" value="Black">Black</label>
+<label><input class="colorChoice" type="checkbox" value="White">White</label>
+<label><input class="colorChoice" type="checkbox" value="Grey">Grey</label>
 </div>
 
 <label>Choose Product Photo</label>
@@ -113,12 +132,14 @@ async function addProduct(){
  const price=document.getElementById("productPrice").value;
  const description=document.getElementById("productDescription").value.trim();
  const sizes=Array.from(document.querySelectorAll(".sizeChoice:checked")).map(x=>x.value);
+ const colors=Array.from(document.querySelectorAll(".colorChoice:checked")).map(x=>x.value);
  const file=document.getElementById("productPhoto").files[0];
  const msg=document.getElementById("productMsg");
  const btn=document.getElementById("saveBtn");
 
  if(!name||price===""){msg.textContent="Name aur price bharein";return;}
  if(!sizes.length){msg.textContent="Kam se kam ek size select karein";return;}
+ if(!colors.length){msg.textContent="Kam se kam ek color select karein";return;}
  if(!file){msg.textContent="Photo chunein";return;}
  if(!file.type.startsWith("image/")){msg.textContent="Image file chunein";return;}
 
@@ -144,6 +165,7 @@ async function addProduct(){
    price:Number(price),
    description:description,
    sizes:sizes,
+   colors:colors,
    image_url:url.publicUrl,
    active:true
   });
@@ -155,7 +177,7 @@ async function addProduct(){
   document.getElementById("productPrice").value="";
   document.getElementById("productDescription").value="";
   document.getElementById("productPhoto").value="";
-  document.querySelectorAll(".sizeChoice").forEach(x=>x.checked=false);
+  document.querySelectorAll(".sizeChoice,.colorChoice").forEach(x=>x.checked=false);
   await loadProducts();
 
  }catch(e){
@@ -190,7 +212,9 @@ async function loadProducts(){
   price.textContent="NPR "+p.price;
   const sizes=document.createElement("p");
   sizes.textContent="Sizes: "+((p.sizes||[]).join(", ")||"Not set");
-  info.append(name,price,sizes);
+  const colors=document.createElement("p");
+  colors.textContent="Colors: "+((p.colors||[]).join(", ")||"Not set");
+  info.append(name,price,sizes,colors);
 
   const del=document.createElement("button");
   del.className="danger";
