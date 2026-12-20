@@ -20,6 +20,7 @@ h2{text-align:center}
 .product{background:white;border-radius:10px;overflow:hidden;text-align:center;padding-bottom:18px}
 .product img{width:100%;height:230px;object-fit:cover}
 .price{font-weight:bold;color:#9a7626;font-size:18px}
+.sizes{font-size:14px;color:#555}
 button{background:#b18b36;color:white;border:0;padding:13px 20px;border-radius:5px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.6}
 .order{background:white;border-radius:10px;padding:22px;max-width:600px;margin:auto}
@@ -74,14 +75,10 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 </select>
 
 <label>Size</label>
-<select id="size" required>
-<option value="">Choose Size</option>
-<option>28</option><option>30</option>
-<option>32</option><option>34</option>
-<option>36</option><option>S</option>
-<option>M</option><option>L</option>
-<option>XL</option><option>XXL</option>
+<select id="size" required disabled>
+<option value="">Choose Product First</option>
 </select>
+<p id="sizeMessage" style="font-size:13px;color:#777"></p>
 
 <label>Quantity</label>
 <input id="quantity" type="number" min="1" value="1" required>
@@ -123,12 +120,52 @@ Order is confirmed only after MamaBella contacts you.
 
 <script>
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
-const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnam1yYmxpcmtpdGdsZWpqZHVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NTY3NDYsImV4cCI6MjExMzMzMjc0Nn0.LFfAXatcclLpFQyu0wQ7sVj7UST4kcDoZJvbVXbuKuk";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImVnam1yYmxpcmtpdGdsZWpqZHVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NTY3NDYsImV4cCI6MjExMzMzMjc0Nn0.LFfAXatcclLpFQyu0wQ7sVj7UST4kcDoZJvbVXbuKuk";
+
+let products=[];
+
+function updateSizes(name){
+ const sizeSelect=document.getElementById("size");
+ const message=document.getElementById("sizeMessage");
+
+ sizeSelect.innerHTML='<option value="">Choose Size</option>';
+ sizeSelect.disabled=true;
+ message.textContent="";
+
+ const item=products.find(p=>p.name===name);
+
+ if(!item){
+  message.textContent="Please choose a product first.";
+  return;
+ }
+
+ const sizes=Array.isArray(item.sizes)?item.sizes:[];
+
+ if(!sizes.length){
+  message.textContent="Sizes not listed. Please contact MamaBella.";
+  return;
+ }
+
+ sizes.forEach(size=>{
+  const option=document.createElement("option");
+  option.value=size;
+  option.textContent=size;
+  sizeSelect.appendChild(option);
+ });
+
+ sizeSelect.disabled=false;
+}
 
 function chooseProduct(name){
- document.getElementById("product").value=name;
+ const select=document.getElementById("product");
+ select.value=name;
+ updateSizes(name);
  document.getElementById("order").scrollIntoView({behavior:"smooth"});
 }
+
+document.getElementById("product").addEventListener("change",function(){
+ updateSizes(this.value);
+});
 
 async function loadLiveProducts(){
  const note=document.getElementById("catalogMessage");
@@ -137,7 +174,7 @@ async function loadLiveProducts(){
 
  try{
   const response=await fetch(
-   SUPABASE_URL+"/rest/v1/products?select=name,price,description,image_url&active=eq.true&order=created_at.desc",
+   SUPABASE_URL+"/rest/v1/products?select=name,price,description,image_url,sizes&active=eq.true&order=created_at.desc",
    {headers:{
     "apikey":SUPABASE_KEY,
     "Authorization":"Bearer "+SUPABASE_KEY
@@ -146,9 +183,9 @@ async function loadLiveProducts(){
 
   if(!response.ok)throw new Error(await response.text());
 
-  const items=await response.json();
+  products=await response.json();
 
-  if(!items.length){
+  if(!products.length){
    note.textContent="No products available yet.";
    return;
   }
@@ -156,7 +193,7 @@ async function loadLiveProducts(){
   grid.innerHTML="";
   select.innerHTML='<option value="">Choose Product</option>';
 
-  items.forEach(item=>{
+  products.forEach(item=>{
    const card=document.createElement("div");
    card.className="product";
 
@@ -175,11 +212,18 @@ async function loadLiveProducts(){
    const desc=document.createElement("p");
    desc.textContent=item.description||"";
 
+   const sizeText=document.createElement("p");
+   sizeText.className="sizes";
+   const available=Array.isArray(item.sizes)?item.sizes:[];
+   sizeText.textContent=available.length
+    ?"Available Sizes: "+available.join(", ")
+    :"Please contact us for available sizes";
+
    const btn=document.createElement("button");
    btn.textContent="ORDER NOW";
    btn.onclick=()=>chooseProduct(item.name);
 
-   card.append(img,title,price,desc,btn);
+   card.append(img,title,price,desc,sizeText,btn);
    grid.appendChild(card);
 
    const option=document.createElement("option");
@@ -213,6 +257,11 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
   address:document.getElementById("address").value.trim(),
   details:document.getElementById("details").value.trim()
  };
+
+ if(!order.size){
+  status.textContent="Please choose an available size.";
+  return;
+ }
 
  button.disabled=true;
  button.textContent="SAVING ORDER...";
