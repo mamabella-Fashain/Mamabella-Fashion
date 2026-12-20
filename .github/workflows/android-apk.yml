@@ -69,37 +69,30 @@ jobs:
           EOF
           npx cap add android
 
-      - name: Download MamaBella Logo
-        env:
-          SUPABASE_URL: https://egjmrblirkitglejjduh.supabase.co
-          SUPABASE_KEY: sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI
+      - name: Create MB Only App Icon
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick jq
-
-          SETTINGS=$(curl -fsS \
-            -H "apikey: $SUPABASE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_KEY" \
-            "$SUPABASE_URL/rest/v1/site_settings?select=logo_url&id=eq.1")
-
-          LOGO_URL=$(echo "$SETTINGS" | jq -r '.[0].logo_url // empty')
-
-          if [ -z "$LOGO_URL" ] || [ "$LOGO_URL" = "null" ]; then
-            echo "MamaBella logo URL not found."
-            exit 1
-          fi
-
+          sudo apt-get install -y python3-pil
           mkdir -p app/assets
 
-          curl -fL --retry 3 --retry-delay 2 "$LOGO_URL" -o /tmp/mamabella-logo
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
 
-          convert /tmp/mamabella-logo \
-            -auto-orient \
-            -resize 760x760 \
-            -gravity center \
-            -background "#faf9f6" \
-            -extent 1024x1024 \
-            app/assets/icon.png
+          size = 1024
+          img = Image.new("RGB", (size, size), "#faf9f6")
+          draw = ImageDraw.Draw(img)
+
+          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+          font = ImageFont.truetype(font_path, 470)
+
+          text = "MB"
+          box = draw.textbbox((0, 0), text, font=font)
+          x = (size - (box[2] - box[0])) / 2 - box[0]
+          y = (size - (box[3] - box[1])) / 2 - box[1]
+
+          draw.text((x, y), text, font=font, fill="#654321")
+          img.save("app/assets/icon.png")
+          PY
 
           test -s app/assets/icon.png
 
