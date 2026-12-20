@@ -11,7 +11,7 @@ body{margin:0;font-family:Arial;background:#f7f6f2;color:#171717}
 header{background:#111;color:#d8b45a;text-align:center;padding:25px}
 header h1{font-size:34px;letter-spacing:3px;margin:0}
 header p{color:white}
-.shop-logo{max-width:100%;object-fit:contain;display:block;margin:0 auto 10px}
+.shop-logo{display:block;object-fit:fill;margin:0 auto 10px;max-width:100%;max-height:none}
 nav{background:#222;text-align:center;padding:13px}
 nav a{color:white;text-decoration:none;margin:8px}
 .hero{text-align:center;padding:45px 15px;background:#e9e3d6}
@@ -163,7 +163,7 @@ async function loadShopLogo(){
    logo.style.height=height+"px";
    logo.style.maxWidth="100%";
    logo.style.maxHeight="none";
-   logo.style.objectFit="contain";
+   logo.style.objectFit="fill";
 
    logo.src=data[0].logo_url+"?v="+Date.now();
    logo.hidden=false;
