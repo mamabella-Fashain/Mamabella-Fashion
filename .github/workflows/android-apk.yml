@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
         include:
           - app: Customer
@@ -22,6 +23,9 @@ jobs:
             url: https://mamabella-fashain.github.io/Mamabella-Fashion/admin.html
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -33,25 +37,26 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Setup Android
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
-      - name: Install Android SDK packages
+      - name: Install Android 17 SDK
         run: |
           yes | sdkmanager --licenses
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;37.0.0"
 
-      - name: Create App
+      - name: Create Capacitor App
         run: |
           mkdir app
           cd app
           npm init -y
-          npm install @capacitor/core @capacitor/android
-          npm install --save-dev @capacitor/cli
+          npm install --save-exact @capacitor/core@9 @capacitor/android@9
+          npm install --save-dev --save-exact @capacitor/cli@9
           mkdir www
-          echo '<html><body>MamaBella</body></html>' > www/index.html
+          echo '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>MamaBella</body></html>' > www/index.html
           cat > capacitor.config.json <<EOF
           {
             "appId": "${{ matrix.package }}",
@@ -65,14 +70,24 @@ jobs:
           EOF
           npx cap add android
 
-      - name: Build APK
+      - name: Build Android APK
         run: |
           cd app/android
           chmod +x gradlew
+          ./gradlew clean
           ./gradlew assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK="app/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MamaBella-${{ matrix.app }}-APK
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 90
