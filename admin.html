@@ -34,6 +34,7 @@ button:disabled{opacity:.6}
 .order{border:1px solid #444}
 .order p{overflow-wrap:anywhere}
 .actions{min-width:90px;width:100px}
+.logo-preview{max-width:220px;max-height:120px;object-fit:contain;background:#333;padding:10px;border-radius:8px;display:block;margin:10px 0}
 @media(max-width:500px){
 .stats{grid-template-columns:repeat(2,1fr)}
 .product{align-items:flex-start;flex-wrap:wrap}
@@ -73,6 +74,18 @@ button:disabled{opacity:.6}
 <div class="stat">Delivered<strong id="deliveredOrders">0</strong></div>
 </div>
 <button onclick="refreshAll()">REFRESH DASHBOARD</button>
+</div>
+
+<div class="card">
+<h2>SHOP LOGO SETTINGS</h2>
+<p>यहाँ से अपनी MamaBella दुकान का Logo बदल सकते हैं।</p>
+<img id="logoPreview" class="logo-preview hidden" alt="Current Shop Logo">
+<p id="logoStatus">Loading logo...</p>
+<label>Choose New Logo Photo</label>
+<input id="logoFile" type="file" accept="image/*">
+<button id="logoSaveBtn" onclick="saveLogo()">UPLOAD / CHANGE LOGO</button>
+<button class="danger" onclick="removeLogo()">REMOVE LOGO</button>
+<p id="logoMsg"></p>
 </div>
 </section>
 
@@ -117,8 +130,7 @@ button:disabled{opacity:.6}
 
 <label>Product Photo (Edit mein optional)</label>
 <input id="productPhoto" type="file" accept="image/*">
-<p id="currentPhoto" class="small"></p>
-
+<p id="currentPhoto"></p>
 <button id="saveBtn" onclick="saveProduct()">ADD PRODUCT</button>
 <button id="cancelEditBtn" class="secondary hidden" onclick="cancelEdit()">CANCEL EDIT</button>
 <p id="productMsg"></p>
@@ -181,14 +193,117 @@ async function loginAdmin(){
  document.getElementById("login").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
  showTab("home");
+ await loadLogo();
  refreshAll();
 }
 
 async function refreshAll(){
- await Promise.all([loadProducts(),loadOrders()]);
+ await Promise.all([loadProducts(),loadOrders(),loadLogo()]);
  updateStats();
 }
 
+/* LOGO SETTINGS */
+async function loadLogo(){
+ const preview=document.getElementById("logoPreview");
+ const status=document.getElementById("logoStatus");
+ const {data,error}=await db.from("site_settings")
+  .select("logo_url").eq("id",1).maybeSingle();
+
+ if(error){
+  status.textContent="Logo load error: "+error.message;
+  return;
+ }
+ if(data && data.logo_url){
+  preview.src=data.logo_url+"?v="+Date.now();
+  preview.classList.remove("hidden");
+  status.textContent="Current shop logo:";
+ }else{
+  preview.removeAttribute("src");
+  preview.classList.add("hidden");
+  status.textContent="Abhi koi logo set nahi hai.";
+ }
+}
+
+async function saveLogo(){
+ const file=document.getElementById("logoFile").files[0];
+ const msg=document.getElementById("logoMsg");
+ const btn=document.getElementById("logoSaveBtn");
+
+ if(!file){
+  msg.textContent="Pehle logo photo select karein.";
+  return;
+ }
+ if(!file.type.startsWith("image/")){
+  msg.textContent="Please select an image file.";
+  return;
+ }
+
+ btn.disabled=true;
+ msg.textContent="Uploading logo...";
+
+ try{
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path="shop-logo-"+Date.now()+"-"+safe;
+
+  const {error:uploadError}=await db.storage
+   .from("product-images")
+   .upload(path,file,{contentType:file.type});
+
+  if(uploadError)throw uploadError;
+
+  const {data:urlData}=db.storage
+   .from("product-images")
+   .getPublicUrl(path);
+
+  const logoUrl=urlData.publicUrl;
+
+  const {data:existing,error:readError}=await db.from("site_settings")
+   .select("id").eq("id",1).maybeSingle();
+
+  if(readError)throw readError;
+
+  let result;
+  if(existing){
+   result=await db.from("site_settings")
+    .update({logo_url:logoUrl,updated_at:new Date().toISOString()})
+    .eq("id",1);
+  }else{
+   result=await db.from("site_settings")
+    .insert({id:1,logo_url:logoUrl});
+  }
+
+  if(result.error)throw result.error;
+
+  msg.textContent="Logo successfully changed!";
+  document.getElementById("logoFile").value="";
+  await loadLogo();
+
+ }catch(e){
+  msg.textContent="Error: "+e.message;
+ }
+ btn.disabled=false;
+}
+
+async function removeLogo(){
+ if(!confirm("Kya aap shop logo remove karna chahte hain?"))return;
+
+ const msg=document.getElementById("logoMsg");
+ msg.textContent="Removing logo...";
+
+ const {error}=await db.from("site_settings")
+  .update({logo_url:null,updated_at:new Date().toISOString()})
+  .eq("id",1);
+
+ if(error){
+  msg.textContent="Error: "+error.message;
+  return;
+ }
+
+ msg.textContent="Logo removed successfully.";
+ await loadLogo();
+}
+
+/* PRODUCTS */
 function getChecked(className){
  return Array.from(document.querySelectorAll("."+className+":checked")).map(x=>x.value);
 }
@@ -218,21 +333,17 @@ function cancelEdit(){
 function editProduct(p){
  editingProductId=p.id;
  editingImageUrl=p.image_url||"";
-
  document.getElementById("formTitle").textContent="EDIT PRODUCT";
  document.getElementById("saveBtn").textContent="SAVE CHANGES";
  document.getElementById("cancelEditBtn").classList.remove("hidden");
-
  document.getElementById("productName").value=p.name||"";
  document.getElementById("productPrice").value=p.price||"";
  document.getElementById("productDescription").value=p.description||"";
  document.getElementById("productPhoto").value="";
  document.getElementById("currentPhoto").textContent=
   editingImageUrl?"Current photo will be kept if no new photo is selected.":"No current photo.";
-
  setChecked("sizeChoice",p.sizes||[]);
  setChecked("colorChoice",p.colors||[]);
-
  document.getElementById("productMsg").textContent="Editing: "+p.name;
  document.getElementById("productForm").scrollIntoView({behavior:"smooth"});
 }
@@ -262,11 +373,9 @@ async function saveProduct(){
   if(file){
    const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
    const path=Date.now()+"_"+safe;
-
    const {error:upError}=await db.storage.from("product-images")
     .upload(path,file,{contentType:file.type});
    if(upError)throw upError;
-
    const {data:url}=db.storage.from("product-images").getPublicUrl(path);
    imageUrl=url.publicUrl;
   }
@@ -289,8 +398,6 @@ async function saveProduct(){
   }
 
   if(result.error)throw result.error;
-
-  msg.textContent=editingProductId?"Product updated successfully!":"Product added successfully!";
   cancelEdit();
   msg.textContent="Product saved successfully!";
   await loadProducts();
@@ -319,45 +426,35 @@ async function loadProducts(){
  data.forEach(p=>{
   const row=document.createElement("div");
   row.className="product";
-
   const img=document.createElement("img");
   img.src=p.image_url||"";
   img.alt=p.name;
 
   const info=document.createElement("div");
   info.className="product-info";
-
   const name=document.createElement("strong");
   name.textContent=p.name;
-
   const price=document.createElement("p");
   price.textContent="NPR "+p.price;
-
   const sizes=document.createElement("p");
   sizes.textContent="Sizes: "+((p.sizes||[]).join(", ")||"Not set");
-
   const colors=document.createElement("p");
   colors.textContent="Colors: "+((p.colors||[]).join(", ")||"Not set");
-
   info.append(name,price,sizes,colors);
 
   const actions=document.createElement("div");
   actions.className="actions";
-
   const edit=document.createElement("button");
   edit.textContent="EDIT";
   edit.onclick=()=>editProduct(p);
-
   const del=document.createElement("button");
   del.className="danger";
   del.textContent="DELETE";
   del.onclick=()=>deleteProduct(p.id);
-
   actions.append(edit,del);
   row.append(img,info,actions);
   box.appendChild(row);
  });
-
  document.getElementById("totalProducts").textContent=data.length;
 }
 
@@ -368,15 +465,14 @@ async function deleteProduct(id){
  await loadProducts();
 }
 
+/* ORDERS */
 async function loadOrders(){
  const box=document.getElementById("orders");
  box.textContent="Loading orders...";
-
  const {data,error}=await db.from("customer_orders")
   .select("*").order("created_at",{ascending:false});
 
  if(error){box.textContent=error.message;return;}
-
  currentOrders=data||[];
  box.innerHTML="";
 
@@ -389,7 +485,6 @@ async function loadOrders(){
  currentOrders.forEach(o=>{
   const div=document.createElement("div");
   div.className="order";
-
   const title=document.createElement("h3");
   title.textContent=(o.product||"Order")+" - "+o.status;
   div.appendChild(title);
@@ -418,7 +513,6 @@ async function loadOrders(){
    if(s===o.status)op.selected=true;
    select.appendChild(op);
   });
-
   select.onchange=()=>updateStatus(o.id,select.value);
   div.appendChild(select);
 
@@ -427,7 +521,6 @@ async function loadOrders(){
   wa.textContent="Send WhatsApp to Customer";
   wa.onclick=()=>sendWhatsApp(o.id);
   div.appendChild(wa);
-
   box.appendChild(div);
  });
  updateStats();
@@ -463,13 +556,11 @@ function sendWhatsApp(id){
 
  const message=messages[o.status];
  if(!message){alert("Change order status first");return;}
-
  let phone=String(o.phone||"").replace(/\D/g,"");
  if(phone.startsWith("00"))phone=phone.slice(2);
  if(phone.startsWith("0"))phone=phone.slice(1);
  if(phone.length===10)phone="977"+phone;
  if(!phone){alert("Phone missing");return;}
-
  window.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
 }
 
