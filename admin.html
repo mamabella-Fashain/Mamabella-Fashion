@@ -223,10 +223,40 @@ async function logoutAdmin(){
  });
 }
 
-async function updateStatus(id,status){
- const {error}=await db.from("customer_orders").update({status}).eq("id",id);
- document.getElementById("message").textContent=error?"Update failed: "+error.message:"Order status updated.";
- if(!error)loadOrders();
+async function updateStatus(id,status,o){
+ let waTab=null;
+
+ if(status==="Confirmed"){
+   waTab=window.open("about:blank","_blank");
+ }
+
+ const {error}=await db.from("customer_orders")
+   .update({status}).eq("id",id);
+
+ if(error){
+   if(waTab)waTab.close();
+   document.getElementById("message").textContent="Update failed: "+error.message;
+   return;
+ }
+
+ document.getElementById("message").textContent="Order status updated.";
+
+ if(status==="Confirmed"){
+   let phone=String(o.phone||"").replace(/\D/g,"");
+   if(phone.startsWith("0"))phone=phone.slice(1);
+   if(phone.length===10)phone="977"+phone;
+
+   const msg=`Namaste ${o.customer_name}, your MamaBella order is confirmed! Product: ${o.product}, Size: ${o.size}, Quantity: ${o.quantity}. Thank you for shopping with MamaBella!`;
+
+   if(phone && waTab){
+     waTab.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(msg);
+   }else if(waTab){
+     waTab.close();
+     document.getElementById("message").textContent="Order confirmed, but customer phone number is missing.";
+   }
+ }
+
+ loadOrders();
 }
 
 async function logoutAdmin(){
