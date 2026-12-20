@@ -8,13 +8,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#101010;color:white;font-family:Arial,sans-serif}
+body{margin:0;padding:18px;background:#101010;color:white;font-family:Arial}
 .wrap{max-width:900px;margin:auto}
 h1{color:#d6b45b;text-align:center}
-.card{background:#202020;padding:18px;border-radius:12px;margin:15px 0}
+.card,.order{background:#202020;padding:18px;border-radius:12px;margin:15px 0}
 input,button,select{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;font-size:16px}
-button{background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
-.order{background:#292929;padding:15px;border:1px solid #555;border-radius:10px;margin:12px 0}
+button{background:#d6b45b;color:#111;font-weight:bold}
+.whatsapp{background:#25D366;color:#fff}
 .hidden{display:none}
 </style>
 </head>
@@ -42,8 +42,9 @@ button{background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
 <script>
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
-
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentOrders=[];
 
 async function loginAdmin(){
  const email=document.getElementById("email").value.trim();
@@ -52,7 +53,6 @@ async function loginAdmin(){
  msg.textContent="Checking login...";
 
  const {data,error}=await db.auth.signInWithPassword({email,password});
-
  if(error){msg.textContent="Login failed: "+error.message;return;}
 
  if(data.user.email.toLowerCase()!=="mamabella2026@outlook.com"){
@@ -76,6 +76,7 @@ async function loadOrders(){
  if(error){box.textContent="Error: "+error.message;return;}
  if(!data.length){box.textContent="No orders yet.";return;}
 
+ currentOrders=data;
  box.innerHTML="";
 
  data.forEach(o=>{
@@ -86,7 +87,7 @@ async function loadOrders(){
   title.textContent=o.product+" — "+o.status;
   div.appendChild(title);
 
-  const fields=[
+  [
    "Customer: "+o.customer_name,
    "Phone: "+o.phone,
    "Size: "+o.size,
@@ -94,16 +95,13 @@ async function loadOrders(){
    "Address: "+o.address,
    "Details: "+(o.details||"-"),
    "Date: "+new Date(o.created_at).toLocaleString()
-  ];
-
-  fields.forEach(t=>{
+  ].forEach(t=>{
    const p=document.createElement("p");
    p.textContent=t;
    div.appendChild(p);
   });
 
   const select=document.createElement("select");
-
   ["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].forEach(s=>{
    const option=document.createElement("option");
    option.value=s;
@@ -112,68 +110,65 @@ async function loadOrders(){
    select.appendChild(option);
   });
 
-  select.onchange=()=>updateStatus(o.id,select.value,o);
+  select.onchange=()=>updateStatus(o.id,select.value);
   div.appendChild(select);
+
+  const send=document.createElement("button");
+  send.className="whatsapp";
+  send.textContent="Send WhatsApp to Customer";
+  send.onclick=()=>sendWhatsApp(o.id);
+  div.appendChild(send);
+
   box.appendChild(div);
  });
 }
 
-async function updateStatus(id,status,o){
- const messages={
-  Confirmed:
-   "Namaste "+o.customer_name+", your MamaBella order is confirmed! Product: "+o.product+", Size: "+o.size+", Quantity: "+o.quantity+". Thank you for shopping with MamaBella!",
-
-  Processing:
-   "Namaste "+o.customer_name+", your MamaBella order is now being prepared. Product: "+o.product+", Size: "+o.size+", Quantity: "+o.quantity+". Thank you!",
-
-  Shipped:
-   "Namaste "+o.customer_name+", your MamaBella order has been shipped. Product: "+o.product+", Size: "+o.size+", Quantity: "+o.quantity+". Thank you!",
-
-  Delivered:
-   "Namaste "+o.customer_name+", your MamaBella order has been marked as delivered. We hope you enjoy your purchase. Thank you!",
-
-  Cancelled:
-   "Namaste "+o.customer_name+", your MamaBella order has been cancelled. Please contact MamaBella if you have any questions. Thank you!"
- };
-
- let waTab=null;
-
- if(messages[status]){
-  waTab=window.open("about:blank","_blank");
- }
-
+async function updateStatus(id,status){
  document.getElementById("message").textContent="Updating order...";
 
  const {error}=await db.from("customer_orders")
   .update({status:status}).eq("id",id);
 
  if(error){
-  if(waTab)waTab.close();
   document.getElementById("message").textContent="Update failed: "+error.message;
   return;
  }
 
- if(messages[status]){
-  let phone=String(o.phone||"").replace(/\D/g,"");
+ document.getElementById("message").textContent=
+  "Status updated to "+status+". Now press Send WhatsApp to Customer.";
+ loadOrders();
+}
 
-  if(phone.startsWith("00"))phone=phone.slice(2);
-  if(phone.startsWith("0"))phone=phone.slice(1);
-  if(phone.length===10)phone="977"+phone;
+function sendWhatsApp(id){
+ const o=currentOrders.find(x=>String(x.id)===String(id));
+ if(!o){alert("Order not found. Refresh orders.");return;}
 
-  if(phone && waTab){
-   waTab.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(messages[status]);
-   document.getElementById("message").textContent=
-    "Status updated. WhatsApp message ready. Press SEND to notify customer.";
-  }else{
-   if(waTab)waTab.close();
-   document.getElementById("message").textContent=
-    "Status updated, but WhatsApp popup was blocked or phone number is missing.";
-  }
- }else{
-  document.getElementById("message").textContent="Order status updated successfully.";
+ const status=o.status;
+ const messages={
+  Confirmed:"Namaste "+o.customer_name+", your MamaBella order is confirmed! Product: "+o.product+", Size: "+o.size+", Quantity: "+o.quantity+". Thank you for shopping with MamaBella!",
+  Processing:"Namaste "+o.customer_name+", your MamaBella order is now being prepared. Product: "+o.product+", Size: "+o.size+", Quantity: "+o.quantity+". Thank you!",
+  Shipped:"Namaste "+o.customer_name+", your MamaBella order has been shipped. Product: "+o.product+", Size: "+o.size+", Quantity: "+o.quantity+". Thank you!",
+  Delivered:"Namaste "+o.customer_name+", your MamaBella order has been marked as delivered. We hope you enjoy your purchase. Thank you!",
+  Cancelled:"Namaste "+o.customer_name+", your MamaBella order has been cancelled. Please contact MamaBella if you have any questions. Thank you!"
+ };
+
+ if(!messages[status]){
+  alert("Please change the order status first.");
+  return;
  }
 
- loadOrders();
+ let phone=String(o.phone||"").replace(/\D/g,"");
+ if(phone.startsWith("00"))phone=phone.slice(2);
+ if(phone.startsWith("0"))phone=phone.slice(1);
+ if(phone.length===10)phone="977"+phone;
+
+ if(!phone){
+  alert("Customer phone number is missing.");
+  return;
+ }
+
+ const url="https://wa.me/"+phone+"?text="+encodeURIComponent(messages[status]);
+ window.open(url,"_blank");
 }
 
 async function logoutAdmin(){
