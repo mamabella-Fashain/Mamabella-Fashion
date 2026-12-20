@@ -39,22 +39,21 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
-      - name: Install Android 17 SDK
+      - name: Install Android SDK
         run: |
           yes | sdkmanager --licenses
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-37" \
-            "build-tools;37.0.0"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Create Capacitor App
         run: |
           mkdir app
           cd app
           npm init -y
-          npm install --save-exact @capacitor/core@9 @capacitor/android@9
-          npm install --save-dev --save-exact @capacitor/cli@9
+          npm install --save-exact @capacitor/core@6 @capacitor/android@6
+          npm install --save-dev --save-exact @capacitor/cli@6
           mkdir www
           echo '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>MamaBella</body></html>' > www/index.html
           cat > capacitor.config.json <<EOF
@@ -70,7 +69,7 @@ jobs:
           EOF
           npx cap add android
 
-      - name: Build Android APK
+      - name: Build APK
         run: |
           cd app/android
           chmod +x gradlew
@@ -81,8 +80,7 @@ jobs:
         run: |
           APK="app/android/app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
