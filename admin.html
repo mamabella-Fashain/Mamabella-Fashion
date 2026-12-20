@@ -1,73 +1,67 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MamaBella Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MamaBella Admin Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:15px;background:#101010;color:white;font-family:Arial}
-.wrap{max-width:950px;margin:auto}
-h1,h2{color:#d6b45b}
-h1{text-align:center}
-.card,.order{background:#202020;padding:16px;border-radius:12px;margin:15px 0}
-input,textarea,button,select{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;font-size:15px}
-input,textarea,select{background:white;color:#111}
-button{background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6}
+body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+header{background:#171717;padding:18px;text-align:center;border-bottom:2px solid #c9a34a}
+header h1{color:#d6b45c;margin:0}
+.container{max-width:1100px;margin:auto;padding:16px}
+.card{background:#1d1d1d;border:1px solid #444;border-radius:12px;padding:16px;margin:14px 0}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;border-radius:7px;border:1px solid #555;background:#292929;color:white}
+button{padding:11px 16px;border:0;border-radius:7px;background:#c9a34a;color:#111;font-weight:bold;cursor:pointer;margin:4px}
+button.danger{background:#b83232;color:white}
+button.secondary{background:#555;color:white}
+.nav{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+.nav button{flex:1}
 .hidden{display:none!important}
-.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}
-.nav button.active{background:white;color:#111}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.stat{background:#303030;padding:16px;border-radius:10px;text-align:center}
-.stat strong{display:block;color:#d6b45b;font-size:25px;margin-top:8px}
-.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.sizes label{background:#333;padding:10px;border-radius:6px;text-align:center}
-.sizes input{width:auto;margin:0 5px 0 0}
-.product{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}
-.product img{width:75px;height:75px;object-fit:cover;border-radius:8px}
-.product-info{flex:1;min-width:0}
-.danger{background:#b83232;color:white}
-.secondary{background:#777;color:white}
-.whatsapp{background:#25D366;color:white}
-.order{border:1px solid #444}
-.order p{overflow-wrap:anywhere}
-.actions{min-width:90px;width:100px}
-.logo-preview{max-width:220px;max-height:120px;object-fit:contain;background:#333;padding:10px;border-radius:8px;display:block;margin:10px 0}
-@media(max-width:500px){
-.stats{grid-template-columns:repeat(2,1fr)}
-.product{align-items:flex-start;flex-wrap:wrap}
-.product img{width:65px;height:65px}
-.actions{width:100%;display:flex;gap:5px}
-}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:#292929;padding:15px;border-radius:9px;text-align:center}
+.stat strong{display:block;font-size:25px;color:#d6b45c}
+label{display:block;color:#ddd;margin-top:8px}
+.option{display:inline-flex;align-items:center;gap:5px;margin:5px 10px 5px 0}
+.option input{width:auto;margin:0}
+.product,.order{border:1px solid #555;border-radius:9px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.product img{width:100px;height:100px;object-fit:contain;background:#333;border-radius:7px}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid #555;padding:9px;text-align:left}
+.small{color:#bbb;font-size:13px}
+#message{color:#e5c56d;white-space:pre-wrap}
 </style>
 </head>
 <body>
-<div class="wrap">
-<h1>MAMABELLA ADMIN</h1>
+<header><h1>MAMABELLA ADMIN</h1><div>Fashion Store Management</div></header>
 
-<div class="card" id="login">
+<div class="container">
+<section id="login" class="card">
 <h2>Admin Login</h2>
+<label>Email</label>
 <input id="email" type="email" placeholder="Admin email">
+<label>Password</label>
 <input id="password" type="password" placeholder="Password">
 <button onclick="loginAdmin()">LOGIN</button>
 <p id="loginMsg"></p>
-</div>
+</section>
 
-<div id="dashboard" class="hidden">
+<section id="dashboard" class="hidden">
 <div class="nav">
-<button id="tabDashboard" class="active" onclick="showTab('home')">DASHBOARD</button>
-<button id="tabProducts" onclick="showTab('products')">PRODUCTS</button>
-<button id="tabOrders" onclick="showTab('orders')">ORDERS</button>
+<button onclick="showTab('home')">Dashboard</button>
+<button onclick="showTab('products')">Products</button>
+<button onclick="showTab('orders')">Orders</button>
+<button onclick="showTab('settings')">Shop Logo</button>
+<button class="danger" onclick="logoutAdmin()">Logout</button>
 </div>
 
-<section id="homeTab">
-<div class="card">
+<div id="homeTab">
 <h2>Dashboard Overview</h2>
-<div class="stats">
-<div class="stat">Total Products<strong id="totalProducts">0</strong></div>
-<div class="stat">Total Orders<strong id="totalOrders">0</strong></div>
+<div class="grid">
+<div class="stat">Products<strong id="totalProducts">0</strong></div>
+<div class="stat">Orders<strong id="totalOrders">0</strong></div>
 <div class="stat">New Orders<strong id="newOrders">0</strong></div>
 <div class="stat">Processing<strong id="processingOrders">0</strong></div>
 <div class="stat">Shipped<strong id="shippedOrders">0</strong></div>
@@ -76,500 +70,331 @@ button:disabled{opacity:.6}
 <button onclick="refreshAll()">REFRESH DASHBOARD</button>
 </div>
 
+<div id="productsTab" class="hidden">
+<h2>Manage Products</h2>
 <div class="card">
-<h2>SHOP LOGO SETTINGS</h2>
-<p>यहाँ से अपनी MamaBella दुकान का Logo बदल सकते हैं।</p>
-<img id="logoPreview" class="logo-preview hidden" alt="Current Shop Logo">
-<p id="logoStatus">Loading logo...</p>
-<label>Choose New Logo Photo</label>
-<input id="logoFile" type="file" accept="image/*">
-<button id="logoSaveBtn" onclick="saveLogo()">UPLOAD / CHANGE LOGO</button>
-<button class="danger" onclick="removeLogo()">REMOVE LOGO</button>
-<p id="logoMsg"></p>
-</div>
-</section>
+<h3 id="productFormTitle">Add New Product</h3>
+<input type="hidden" id="productId">
+<label>Product Name</label>
+<input id="productName" placeholder="Product name">
+<label>Price (NPR)</label>
+<input id="productPrice" type="number" min="0" placeholder="Price">
+<label>Description</label>
+<textarea id="productDescription" placeholder="Product details"></textarea>
+<label>Product Photo</label>
+<input id="productImage" type="file" accept="image/*">
+<p class="small">Photo upload: JPG, PNG or WebP</p>
 
-<section id="productsTab" class="hidden">
-<div class="card" id="productForm">
-<h2 id="formTitle">ADD NEW PRODUCT</h2>
-<input id="productName" placeholder="Product Name">
-<input id="productPrice" type="number" min="0" placeholder="Price NPR">
-<textarea id="productDescription" placeholder="Product Description"></textarea>
-
-<h3>AVAILABLE SIZES</h3>
-<div class="sizes">
-<label><input class="sizeChoice" type="checkbox" value="28">28</label>
-<label><input class="sizeChoice" type="checkbox" value="30">30</label>
-<label><input class="sizeChoice" type="checkbox" value="32">32</label>
-<label><input class="sizeChoice" type="checkbox" value="34">34</label>
-<label><input class="sizeChoice" type="checkbox" value="36">36</label>
-<label><input class="sizeChoice" type="checkbox" value="S">S</label>
-<label><input class="sizeChoice" type="checkbox" value="M">M</label>
-<label><input class="sizeChoice" type="checkbox" value="L">L</label>
-<label><input class="sizeChoice" type="checkbox" value="XL">XL</label>
-<label><input class="sizeChoice" type="checkbox" value="XXL">XXL</label>
+<label>Available Sizes</label>
+<div id="sizesBox">
+<label class="option"><input type="checkbox" value="28">28</label>
+<label class="option"><input type="checkbox" value="30">30</label>
+<label class="option"><input type="checkbox" value="32">32</label>
+<label class="option"><input type="checkbox" value="34">34</label>
+<label class="option"><input type="checkbox" value="36">36</label>
+<label class="option"><input type="checkbox" value="S">S</label>
+<label class="option"><input type="checkbox" value="M">M</label>
+<label class="option"><input type="checkbox" value="L">L</label>
+<label class="option"><input type="checkbox" value="XL">XL</label>
+<label class="option"><input type="checkbox" value="XXL">XXL</label>
 </div>
 
-<h3>AVAILABLE COLORS</h3>
-<div class="sizes">
-<label><input class="colorChoice" type="checkbox" value="Peach">Peach</label>
-<label><input class="colorChoice" type="checkbox" value="Steel Blue">Steel Blue</label>
-<label><input class="colorChoice" type="checkbox" value="Navy Blue">Navy Blue</label>
-<label><input class="colorChoice" type="checkbox" value="Olive Green">Olive Green</label>
-<label><input class="colorChoice" type="checkbox" value="Maroon">Maroon</label>
-<label><input class="colorChoice" type="checkbox" value="Beige">Beige</label>
-<label><input class="colorChoice" type="checkbox" value="Cream">Cream</label>
-<label><input class="colorChoice" type="checkbox" value="Sand Beige">Sand Beige</label>
-<label><input class="colorChoice" type="checkbox" value="Aqua Green">Aqua Green</label>
-<label><input class="colorChoice" type="checkbox" value="Lavender">Lavender</label>
-<label><input class="colorChoice" type="checkbox" value="Army Green">Army Green</label>
-<label><input class="colorChoice" type="checkbox" value="Black">Black</label>
-<label><input class="colorChoice" type="checkbox" value="White">White</label>
-<label><input class="colorChoice" type="checkbox" value="Grey">Grey</label>
+<label>Available Colors</label>
+<div id="colorsBox">
+<label class="option"><input type="checkbox" value="Peach">Peach</label>
+<label class="option"><input type="checkbox" value="Steel Blue">Steel Blue</label>
+<label class="option"><input type="checkbox" value="Navy Blue">Navy Blue</label>
+<label class="option"><input type="checkbox" value="Olive Green">Olive Green</label>
+<label class="option"><input type="checkbox" value="Maroon">Maroon</label>
+<label class="option"><input type="checkbox" value="Beige">Beige</label>
+<label class="option"><input type="checkbox" value="Cream">Cream</label>
+<label class="option"><input type="checkbox" value="Sand Beige">Sand Beige</label>
+<label class="option"><input type="checkbox" value="Aqua Green">Aqua Green</label>
+<label class="option"><input type="checkbox" value="Lavender">Lavender</label>
+<label class="option"><input type="checkbox" value="Army Green">Army Green</label>
+<label class="option"><input type="checkbox" value="Black">Black</label>
+<label class="option"><input type="checkbox" value="White">White</label>
+<label class="option"><input type="checkbox" value="Grey">Grey</label>
 </div>
 
-<label>Product Photo (Edit mein optional)</label>
-<input id="productPhoto" type="file" accept="image/*">
-<p id="currentPhoto"></p>
-<button id="saveBtn" onclick="saveProduct()">ADD PRODUCT</button>
-<button id="cancelEditBtn" class="secondary hidden" onclick="cancelEdit()">CANCEL EDIT</button>
+<button onclick="saveProduct()">SAVE PRODUCT</button>
+<button class="secondary" onclick="cancelEdit()">CLEAR FORM</button>
 <p id="productMsg"></p>
 </div>
-
-<div class="card">
-<h2>MY PRODUCTS</h2>
-<button onclick="loadProducts()">REFRESH PRODUCTS</button>
-<div id="products">Loading...</div>
+<h3>All Products</h3>
+<div id="productsList">Loading products...</div>
 </div>
-</section>
 
-<section id="ordersTab" class="hidden">
-<div class="card">
-<h2>ORDERS MANAGEMENT</h2>
+<div id="ordersTab" class="hidden">
+<h2>Customer Orders</h2>
 <button onclick="loadOrders()">REFRESH ORDERS</button>
-<p id="message"></p>
-<div id="orders">Loading...</div>
+<div id="ordersList">Loading orders...</div>
+</div>
+
+<div id="settingsTab" class="hidden">
+<h2>Shop Logo Settings</h2>
+<div class="card">
+<h3>Current Logo</h3>
+<img id="logoPreview" style="display:none;object-fit:contain;background:#333;padding:8px;max-width:100%">
+<p id="logoStatus"></p>
+<label>Upload New Logo</label>
+<input type="file" id="logoFile" accept="image/*">
+<button onclick="saveLogo()">UPLOAD / CHANGE LOGO</button>
+<button class="danger" onclick="removeLogo()">REMOVE LOGO</button>
+</div>
+<div class="card">
+<h3>Logo Display Size</h3>
+<label>Width (50–300 px)</label>
+<input id="logoWidth" type="number" min="50" max="300" value="150">
+<label>Height (30–150 px)</label>
+<input id="logoHeight" type="number" min="30" max="150" value="60">
+<button onclick="saveLogoSize()">SAVE LOGO SIZE</button>
+<p id="logoSizeMsg"></p>
+</div>
 </div>
 </section>
-
-<div class="card">
-<button class="danger" onclick="logoutAdmin()">LOGOUT</button>
-</div>
-</div>
+<p id="message"></p>
 </div>
 
 <script>
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
 const ADMIN_EMAIL="mamabella2026@outlook.com";
+const BUCKET="product-images";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let currentOrders=[];
-let editingProductId=null;
-let editingImageUrl="";
-
+function msg(id,text){document.getElementById(id).textContent=text}
 function showTab(tab){
- ["home","products","orders"].forEach(t=>{
-  document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab);
- });
- document.getElementById("tabDashboard").classList.toggle("active",tab==="home");
- document.getElementById("tabProducts").classList.toggle("active",tab==="products");
- document.getElementById("tabOrders").classList.toggle("active",tab==="orders");
+["home","products","orders","settings"].forEach(t=>{
+document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab);
+});
+if(tab==="products")loadProducts();
+if(tab==="orders")loadOrders();
+if(tab==="settings")loadLogo();
 }
-
 async function loginAdmin(){
- const msg=document.getElementById("loginMsg");
- msg.textContent="Checking...";
- const {data,error}=await db.auth.signInWithPassword({
-  email:document.getElementById("email").value.trim(),
-  password:document.getElementById("password").value
- });
- if(error){msg.textContent=error.message;return;}
- if(data.user.email.toLowerCase()!==ADMIN_EMAIL){
-  await db.auth.signOut();
-  msg.textContent="Not authorized";
-  return;
- }
- document.getElementById("login").classList.add("hidden");
- document.getElementById("dashboard").classList.remove("hidden");
- showTab("home");
- await loadLogo();
- refreshAll();
+msg("loginMsg","Checking login...");
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+if(email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+msg("loginMsg","This email is not the admin email.");return;
 }
-
-async function refreshAll(){
- await Promise.all([loadProducts(),loadOrders(),loadLogo()]);
- updateStats();
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error){msg("loginMsg",error.message);return;}
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+refreshAll();
 }
-
-/* LOGO SETTINGS */
-async function loadLogo(){
- const preview=document.getElementById("logoPreview");
- const status=document.getElementById("logoStatus");
- const {data,error}=await db.from("site_settings")
-  .select("logo_url").eq("id",1).maybeSingle();
-
- if(error){
-  status.textContent="Logo load error: "+error.message;
-  return;
- }
- if(data && data.logo_url){
-  preview.src=data.logo_url+"?v="+Date.now();
-  preview.classList.remove("hidden");
-  status.textContent="Current shop logo:";
- }else{
-  preview.removeAttribute("src");
-  preview.classList.add("hidden");
-  status.textContent="Abhi koi logo set nahi hai.";
- }
-}
-
-async function saveLogo(){
- const file=document.getElementById("logoFile").files[0];
- const msg=document.getElementById("logoMsg");
- const btn=document.getElementById("logoSaveBtn");
-
- if(!file){
-  msg.textContent="Pehle logo photo select karein.";
-  return;
- }
- if(!file.type.startsWith("image/")){
-  msg.textContent="Please select an image file.";
-  return;
- }
-
- btn.disabled=true;
- msg.textContent="Uploading logo...";
-
- try{
-  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-  const path="shop-logo-"+Date.now()+"-"+safe;
-
-  const {error:uploadError}=await db.storage
-   .from("product-images")
-   .upload(path,file,{contentType:file.type});
-
-  if(uploadError)throw uploadError;
-
-  const {data:urlData}=db.storage
-   .from("product-images")
-   .getPublicUrl(path);
-
-  const logoUrl=urlData.publicUrl;
-
-  const {data:existing,error:readError}=await db.from("site_settings")
-   .select("id").eq("id",1).maybeSingle();
-
-  if(readError)throw readError;
-
-  let result;
-  if(existing){
-   result=await db.from("site_settings")
-    .update({logo_url:logoUrl,updated_at:new Date().toISOString()})
-    .eq("id",1);
-  }else{
-   result=await db.from("site_settings")
-    .insert({id:1,logo_url:logoUrl});
-  }
-
-  if(result.error)throw result.error;
-
-  msg.textContent="Logo successfully changed!";
-  document.getElementById("logoFile").value="";
-  await loadLogo();
-
- }catch(e){
-  msg.textContent="Error: "+e.message;
- }
- btn.disabled=false;
-}
-
-async function removeLogo(){
- if(!confirm("Kya aap shop logo remove karna chahte hain?"))return;
-
- const msg=document.getElementById("logoMsg");
- msg.textContent="Removing logo...";
-
- const {error}=await db.from("site_settings")
-  .update({logo_url:null,updated_at:new Date().toISOString()})
-  .eq("id",1);
-
- if(error){
-  msg.textContent="Error: "+error.message;
-  return;
- }
-
- msg.textContent="Logo removed successfully.";
- await loadLogo();
-}
-
-/* PRODUCTS */
-function getChecked(className){
- return Array.from(document.querySelectorAll("."+className+":checked")).map(x=>x.value);
-}
-
-function setChecked(className,values){
- document.querySelectorAll("."+className).forEach(x=>{
-  x.checked=(values||[]).includes(x.value);
- });
-}
-
-function cancelEdit(){
- editingProductId=null;
- editingImageUrl="";
- document.getElementById("formTitle").textContent="ADD NEW PRODUCT";
- document.getElementById("saveBtn").textContent="ADD PRODUCT";
- document.getElementById("cancelEditBtn").classList.add("hidden");
- document.getElementById("productName").value="";
- document.getElementById("productPrice").value="";
- document.getElementById("productDescription").value="";
- document.getElementById("productPhoto").value="";
- document.getElementById("currentPhoto").textContent="";
- document.getElementById("productMsg").textContent="";
- setChecked("sizeChoice",[]);
- setChecked("colorChoice",[]);
-}
-
-function editProduct(p){
- editingProductId=p.id;
- editingImageUrl=p.image_url||"";
- document.getElementById("formTitle").textContent="EDIT PRODUCT";
- document.getElementById("saveBtn").textContent="SAVE CHANGES";
- document.getElementById("cancelEditBtn").classList.remove("hidden");
- document.getElementById("productName").value=p.name||"";
- document.getElementById("productPrice").value=p.price||"";
- document.getElementById("productDescription").value=p.description||"";
- document.getElementById("productPhoto").value="";
- document.getElementById("currentPhoto").textContent=
-  editingImageUrl?"Current photo will be kept if no new photo is selected.":"No current photo.";
- setChecked("sizeChoice",p.sizes||[]);
- setChecked("colorChoice",p.colors||[]);
- document.getElementById("productMsg").textContent="Editing: "+p.name;
- document.getElementById("productForm").scrollIntoView({behavior:"smooth"});
-}
-
-async function saveProduct(){
- const name=document.getElementById("productName").value.trim();
- const price=document.getElementById("productPrice").value;
- const description=document.getElementById("productDescription").value.trim();
- const sizes=getChecked("sizeChoice");
- const colors=getChecked("colorChoice");
- const file=document.getElementById("productPhoto").files[0];
- const msg=document.getElementById("productMsg");
- const btn=document.getElementById("saveBtn");
-
- if(!name||price===""){msg.textContent="Name aur price bharein";return;}
- if(!sizes.length){msg.textContent="Kam se kam ek size select karein";return;}
- if(!colors.length){msg.textContent="Kam se kam ek color select karein";return;}
- if(!editingProductId&&!file){msg.textContent="Product photo chunein";return;}
- if(file&&!file.type.startsWith("image/")){msg.textContent="Image file chunein";return;}
-
- btn.disabled=true;
- msg.textContent="Saving product...";
-
- try{
-  let imageUrl=editingImageUrl;
-
-  if(file){
-   const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   const path=Date.now()+"_"+safe;
-   const {error:upError}=await db.storage.from("product-images")
-    .upload(path,file,{contentType:file.type});
-   if(upError)throw upError;
-   const {data:url}=db.storage.from("product-images").getPublicUrl(path);
-   imageUrl=url.publicUrl;
-  }
-
-  const productData={
-   name:name,
-   price:Number(price),
-   description:description,
-   sizes:sizes,
-   colors:colors,
-   image_url:imageUrl,
-   active:true
-  };
-
-  let result;
-  if(editingProductId){
-   result=await db.from("products").update(productData).eq("id",editingProductId);
-  }else{
-   result=await db.from("products").insert(productData);
-  }
-
-  if(result.error)throw result.error;
-  cancelEdit();
-  msg.textContent="Product saved successfully!";
-  await loadProducts();
-  updateStats();
-
- }catch(e){
-  msg.textContent="Error: "+e.message;
- }
- btn.disabled=false;
-}
-
-async function loadProducts(){
- const box=document.getElementById("products");
- box.textContent="Loading...";
- const {data,error}=await db.from("products")
-  .select("*").order("created_at",{ascending:false});
-
- if(error){box.textContent=error.message;return;}
- if(!data.length){
-  box.textContent="No products yet";
-  document.getElementById("totalProducts").textContent="0";
-  return;
- }
-
- box.innerHTML="";
- data.forEach(p=>{
-  const row=document.createElement("div");
-  row.className="product";
-  const img=document.createElement("img");
-  img.src=p.image_url||"";
-  img.alt=p.name;
-
-  const info=document.createElement("div");
-  info.className="product-info";
-  const name=document.createElement("strong");
-  name.textContent=p.name;
-  const price=document.createElement("p");
-  price.textContent="NPR "+p.price;
-  const sizes=document.createElement("p");
-  sizes.textContent="Sizes: "+((p.sizes||[]).join(", ")||"Not set");
-  const colors=document.createElement("p");
-  colors.textContent="Colors: "+((p.colors||[]).join(", ")||"Not set");
-  info.append(name,price,sizes,colors);
-
-  const actions=document.createElement("div");
-  actions.className="actions";
-  const edit=document.createElement("button");
-  edit.textContent="EDIT";
-  edit.onclick=()=>editProduct(p);
-  const del=document.createElement("button");
-  del.className="danger";
-  del.textContent="DELETE";
-  del.onclick=()=>deleteProduct(p.id);
-  actions.append(edit,del);
-  row.append(img,info,actions);
-  box.appendChild(row);
- });
- document.getElementById("totalProducts").textContent=data.length;
-}
-
-async function deleteProduct(id){
- if(!confirm("Are you sure you want to delete this product?"))return;
- const {error}=await db.from("products").delete().eq("id",id);
- if(error){alert(error.message);return;}
- await loadProducts();
-}
-
-/* ORDERS */
-async function loadOrders(){
- const box=document.getElementById("orders");
- box.textContent="Loading orders...";
- const {data,error}=await db.from("customer_orders")
-  .select("*").order("created_at",{ascending:false});
-
- if(error){box.textContent=error.message;return;}
- currentOrders=data||[];
- box.innerHTML="";
-
- if(!currentOrders.length){
-  box.textContent="No orders yet";
-  updateStats();
-  return;
- }
-
- currentOrders.forEach(o=>{
-  const div=document.createElement("div");
-  div.className="order";
-  const title=document.createElement("h3");
-  title.textContent=(o.product||"Order")+" - "+o.status;
-  div.appendChild(title);
-
-  [
-   "Order Code: "+(o.order_code||"-"),
-   "Customer: "+(o.customer_name||"-"),
-   "Phone: "+(o.phone||"-"),
-   "Product: "+(o.product||"-"),
-   "Size: "+(o.size||"-"),
-   "Quantity: "+(o.quantity||"-"),
-   "Address: "+(o.address||"-"),
-   "Details: "+(o.details||"-"),
-   "Date: "+(o.created_at?new Date(o.created_at).toLocaleString():"-")
-  ].forEach(t=>{
-   const p=document.createElement("p");
-   p.textContent=t;
-   div.appendChild(p);
-  });
-
-  const select=document.createElement("select");
-  ["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].forEach(s=>{
-   const op=document.createElement("option");
-   op.value=s;
-   op.textContent=s;
-   if(s===o.status)op.selected=true;
-   select.appendChild(op);
-  });
-  select.onchange=()=>updateStatus(o.id,select.value);
-  div.appendChild(select);
-
-  const wa=document.createElement("button");
-  wa.className="whatsapp";
-  wa.textContent="Send WhatsApp to Customer";
-  wa.onclick=()=>sendWhatsApp(o.id);
-  div.appendChild(wa);
-  box.appendChild(div);
- });
- updateStats();
-}
-
-function updateStats(){
- document.getElementById("totalOrders").textContent=currentOrders.length;
- document.getElementById("newOrders").textContent=currentOrders.filter(o=>o.status==="New").length;
- document.getElementById("processingOrders").textContent=currentOrders.filter(o=>o.status==="Processing").length;
- document.getElementById("shippedOrders").textContent=currentOrders.filter(o=>o.status==="Shipped").length;
- document.getElementById("deliveredOrders").textContent=currentOrders.filter(o=>o.status==="Delivered").length;
-}
-
-async function updateStatus(id,status){
- const {error}=await db.from("customer_orders")
-  .update({status:status}).eq("id",id);
- if(error){alert(error.message);return;}
- document.getElementById("message").textContent="Status updated. Send WhatsApp.";
- await loadOrders();
-}
-
-function sendWhatsApp(id){
- const o=currentOrders.find(x=>String(x.id)===String(id));
- if(!o)return;
-
- const messages={
- Confirmed:"Namaste "+o.customer_name+"! Your MamaBella order is CONFIRMED.\nOrder Code: "+o.order_code+"\nProduct: "+o.product+"\nTrack: https://mamabella-fashain.github.io/Mamabella-Fashion/",
- Processing:"Namaste "+o.customer_name+"! Your order is PROCESSING. Order Code: "+o.order_code,
- Shipped:"Namaste "+o.customer_name+"! Your order has been SHIPPED. Order Code: "+o.order_code,
- Delivered:"Namaste "+o.customer_name+"! Your order has been DELIVERED. Order Code: "+o.order_code,
- Cancelled:"Namaste "+o.customer_name+"! Your order has been CANCELLED. Order Code: "+o.order_code
- };
-
- const message=messages[o.status];
- if(!message){alert("Change order status first");return;}
- let phone=String(o.phone||"").replace(/\D/g,"");
- if(phone.startsWith("00"))phone=phone.slice(2);
- if(phone.startsWith("0"))phone=phone.slice(1);
- if(phone.length===10)phone="977"+phone;
- if(!phone){alert("Phone missing");return;}
- window.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
-}
-
 async function logoutAdmin(){
- await db.auth.signOut();
- document.getElementById("dashboard").classList.add("hidden");
- document.getElementById("login").classList.remove("hidden");
- document.getElementById("password").value="";
+await db.auth.signOut();
+document.getElementById("dashboard").classList.add("hidden");
+document.getElementById("login").classList.remove("hidden");
 }
+async function checkSession(){
+const {data}=await db.auth.getSession();
+if(data.session && data.session.user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase()){
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+refreshAll();
+}
+}
+async function refreshAll(){
+await Promise.all([loadProducts(),loadOrders(),loadLogo()]);
+}
+function getChecked(box){
+return [...document.querySelectorAll("#"+box+" input:checked")].map(x=>x.value);
+}
+function setChecked(box,values){
+document.querySelectorAll("#"+box+" input").forEach(x=>x.checked=(values||[]).includes(x.value));
+}
+function cancelEdit(){
+document.getElementById("productId").value="";
+document.getElementById("productName").value="";
+document.getElementById("productPrice").value="";
+document.getElementById("productDescription").value="";
+document.getElementById("productImage").value="";
+setChecked("sizesBox",[]);
+setChecked("colorsBox",[]);
+document.getElementById("productFormTitle").textContent="Add New Product";
+msg("productMsg","");
+}
+async function saveProduct(){
+const id=document.getElementById("productId").value;
+const name=document.getElementById("productName").value.trim();
+const price=Number(document.getElementById("productPrice").value);
+const description=document.getElementById("productDescription").value.trim();
+const sizes=getChecked("sizesBox");
+const colors=getChecked("colorsBox");
+const file=document.getElementById("productImage").files[0];
+if(!name||!price||price<0){msg("productMsg","Product name aur valid price zaroori hai.");return;}
+if(!sizes.length){msg("productMsg","Kam se kam ek size select karein.");return;}
+msg("productMsg","Saving product...");
+let image_url=null;
+if(file){
+const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
+const path="products/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
+const {error:uploadError}=await db.storage.from(BUCKET).upload(path,file,{upsert:false});
+if(uploadError){msg("productMsg","Photo upload error: "+uploadError.message);return;}
+image_url=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+const payload={name,price,description,sizes,colors,active:true};
+if(image_url)payload.image_url=image_url;
+let result;
+if(id){
+result=await db.from("products").update(payload).eq("id",id);
+}else{
+if(!image_url){msg("productMsg","New product ke liye photo upload karein.");return;}
+result=await db.from("products").insert(payload);
+}
+if(result.error){msg("productMsg","Error: "+result.error.message);return;}
+msg("productMsg","Product saved successfully.");
+cancelEdit();
+await loadProducts();
+}
+async function loadProducts(){
+const box=document.getElementById("productsList");
+box.textContent="Loading...";
+const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});
+if(error){box.textContent="Products error: "+error.message;return;}
+document.getElementById("totalProducts").textContent=data.length;
+if(!data.length){box.textContent="No products found.";return;}
+box.innerHTML="";
+data.forEach(p=>{
+const div=document.createElement("div");
+div.className="product";
+const img=document.createElement("img");
+if(p.image_url)img.src=p.image_url;
+const title=document.createElement("h3");title.textContent=p.name;
+const price=document.createElement("p");price.textContent="NPR "+p.price;
+const desc=document.createElement("p");desc.textContent=p.description||"";
+const sizes=document.createElement("p");sizes.textContent="Sizes: "+(p.sizes||[]).join(", ");
+const colors=document.createElement("p");colors.textContent="Colors: "+(p.colors||[]).join(", ");
+const edit=document.createElement("button");edit.textContent="EDIT";edit.onclick=()=>editProduct(p);
+const del=document.createElement("button");del.textContent="DELETE";del.className="danger";del.onclick=()=>deleteProduct(p.id);
+div.append(img,title,price,desc,sizes,colors,edit,del);
+box.appendChild(div);
+});
+}
+function editProduct(p){
+showTab("products");
+document.getElementById("productId").value=p.id;
+document.getElementById("productName").value=p.name||"";
+document.getElementById("productPrice").value=p.price||"";
+document.getElementById("productDescription").value=p.description||"";
+setChecked("sizesBox",p.sizes||[]);
+setChecked("colorsBox",p.colors||[]);
+document.getElementById("productFormTitle").textContent="Edit Product";
+msg("productMsg","Existing photo ko badalne ke liye nayi photo select karein.");
+window.scrollTo({top:0,behavior:"smooth"});
+}
+async function deleteProduct(id){
+if(!confirm("Is product ko delete karna hai?"))return;
+const {error}=await db.from("products").delete().eq("id",id);
+if(error){alert("Delete error: "+error.message);return;}
+loadProducts();
+}
+async function loadOrders(){
+const box=document.getElementById("ordersList");
+box.textContent="Loading orders...";
+const {data,error}=await db.from("customer_orders").select("*").order("created_at",{ascending:false});
+if(error){box.textContent="Orders error: "+error.message;return;}
+document.getElementById("totalOrders").textContent=data.length;
+document.getElementById("newOrders").textContent=data.filter(o=>(o.status||"New").toLowerCase()==="new").length;
+document.getElementById("processingOrders").textContent=data.filter(o=>(o.status||"").toLowerCase()==="processing").length;
+document.getElementById("shippedOrders").textContent=data.filter(o=>(o.status||"").toLowerCase()==="shipped").length;
+document.getElementById("deliveredOrders").textContent=data.filter(o=>(o.status||"").toLowerCase()==="delivered").length;
+if(!data.length){box.textContent="No orders yet.";return;}
+box.innerHTML="";
+data.forEach(o=>{
+const div=document.createElement("div");div.className="order";
+const fields=[
+["Tracking",o.order_code],["Customer",o.customer_name],["Phone",o.phone],
+["Product",o.product],["Size",o.size],["Quantity",o.quantity],
+["Address",o.address],["Details",o.details],["Date",o.created_at]
+];
+fields.forEach(([k,v])=>{
+const p=document.createElement("p");p.textContent=k+": "+(v??"-");div.appendChild(p);
+});
+const select=document.createElement("select");
+["New","Processing","Shipped","Delivered","Cancelled"].forEach(s=>{
+const op=document.createElement("option");op.value=s;op.textContent=s;
+if((o.status||"New").toLowerCase()===s.toLowerCase())op.selected=true;
+select.appendChild(op);
+});
+const save=document.createElement("button");save.textContent="UPDATE STATUS";
+save.onclick=()=>updateStatus(o.id,select.value);
+const wa=document.createElement("button");wa.textContent="WHATSAPP CUSTOMER";
+wa.onclick=()=>sendWhatsApp(o);
+div.append(select,save,wa);
+box.appendChild(div);
+});
+}
+async function updateStatus(id,status){
+const {error}=await db.from("customer_orders").update({status}).eq("id",id);
+if(error){alert("Status update error: "+error.message);return;}
+alert("Order status updated.");
+loadOrders();
+}
+function sendWhatsApp(o){
+const phone=String(o.phone||"").replace(/\D/g,"");
+if(!phone){alert("Customer phone number missing.");return;}
+const text="MamaBella Order Update\nTracking: "+(o.order_code||"-")+"\nProduct: "+(o.product||"-")+"\nSize: "+(o.size||"-")+"\nStatus: "+(o.status||"New");
+window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(text),"_blank");
+}
+async function loadLogo(){
+const {data,error}=await db.from("site_settings").select("logo_url,logo_width,logo_height").eq("id",1).maybeSingle();
+if(error){msg("logoStatus","Logo load error: "+error.message);return;}
+const preview=document.getElementById("logoPreview");
+if(data){
+document.getElementById("logoWidth").value=data.logo_width||150;
+document.getElementById("logoHeight").value=data.logo_height||60;
+if(data.logo_url){
+preview.src=data.logo_url+"?v="+Date.now();
+preview.style.display="block";
+preview.style.width=(data.logo_width||150)+"px";
+preview.style.height=(data.logo_height||60)+"px";
+msg("logoStatus","Current shop logo");
+}else{
+preview.style.display="none";
+msg("logoStatus","No logo uploaded yet.");
+}
+}else{
+preview.style.display="none";
+msg("logoStatus","Logo settings row not found. Please check site_settings id=1.");
+}
+}
+async function saveLogo(){
+const file=document.getElementById("logoFile").files[0];
+if(!file){msg("logoStatus","Please select a logo image.");return;}
+msg("logoStatus","Uploading logo...");
+const ext=(file.name.split(".").pop()||"png").toLowerCase();
+const path="logo/mamabella-logo-"+Date.now()+"."+ext;
+const {error:uploadError}=await db.storage.from(BUCKET).upload(path,file,{upsert:false});
+if(uploadError){msg("logoStatus","Upload error: "+uploadError.message);return;}
+const url=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+const {error}=await db.from("site_settings").update({logo_url:url}).eq("id",1);
+if(error){msg("logoStatus","Database error: "+error.message);return;}
+msg("logoStatus","Logo uploaded successfully.");
+document.getElementById("logoFile").value="";
+loadLogo();
+}
+async function removeLogo(){
+if(!confirm("Shop logo remove karna hai?"))return;
+const {error}=await db.from("site_settings").update({logo_url:null}).eq("id",1);
+if(error){msg("logoStatus","Error: "+error.message);return;}
+msg("logoStatus","Logo removed.");
+loadLogo();
+}
+async function saveLogoSize(){
+const width=Number(document.getElementById("logoWidth").value);
+const height=Number(document.getElementById("logoHeight").value);
+if(width<50||width>300||height<30||height>150){msg("logoSizeMsg","Width 50-300 aur height 30-150 ke beech honi chahiye.");return;}
+const {error}=await db.from("site_settings").update({logo_width:width,logo_height:height}).eq("id",1);
+if(error){msg("logoSizeMsg","Error: "+error.message);return;}
+msg("logoSizeMsg","Logo size saved successfully.");
+loadLogo();
+}
+checkSession();
 </script>
 </body>
 </html>
