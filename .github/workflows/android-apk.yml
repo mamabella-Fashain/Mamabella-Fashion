@@ -69,6 +69,37 @@ jobs:
           EOF
           npx cap add android
 
+      - name: Download MamaBella Logo
+        env:
+          SUPABASE_URL: https://egjmrblirkitglejjduh.supabase.co
+          SUPABASE_KEY: sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          SETTINGS=$(curl -fsS \
+            -H "apikey: $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/site_settings?select=logo_url&id=eq.1")
+          LOGO_URL=$(echo "$SETTINGS" | jq -r '.[0].logo_url // empty')
+          if [ -z "$LOGO_URL" ] || [ "$LOGO_URL" = "null" ]; then
+            echo "MamaBella logo URL not found."
+            exit 1
+          fi
+          mkdir -p app/assets
+          curl -fL "$LOGO_URL" -o /tmp/mamabella-logo
+          convert /tmp/mamabella-logo \
+            -auto-orient \
+            -resize 760x760 \
+            -gravity center \
+            -background "#faf9f6" \
+            -extent 1024x1024 \
+            app/assets/icon.png
+
+      - name: Generate Android App Icons
+        run: |
+          cd app
+          npm install --save-dev --save-exact @capacitor/assets
+          npx capacitor-assets generate --android
+
       - name: Build APK
         run: |
           cd app/android
