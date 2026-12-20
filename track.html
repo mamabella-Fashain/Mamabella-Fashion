@@ -8,71 +8,92 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body{background:#111;color:white;font-family:Arial;padding:20px}
-.box{max-width:500px;margin:35px auto;background:#222;padding:22px;border-radius:12px}
-h1{color:#d6b45b}
-input,button{width:100%;padding:14px;margin:10px 0;box-sizing:border-box}
-button{background:#d6b45b;font-weight:bold}
+.box{max-width:480px;margin:35px auto;background:#222;padding:22px;border-radius:12px}
+h1{color:#d6b45b;text-align:center}
+input,button{width:100%;padding:14px;margin:10px 0;box-sizing:border-box;border-radius:6px}
+button{background:#d6b45b;font-weight:bold;border:0}
+#result{line-height:1.8;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="box">
 <h1>MAMABELLA</h1>
 <h2>Track Your Order</h2>
+<p>Enter your Order ID and Phone Number.</p>
 <input id="orderId" placeholder="Order ID">
 <input id="phone" type="tel" placeholder="Phone Number">
 <button id="check">CHECK ORDER STATUS</button>
 <div id="result"></div>
 </div>
+
 <script>
-const URL="https://egjmrblirkitglejjduh.supabase.co";
-const KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
+const SUPABASE_URL = "https://egjmrblirkitglejjduh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_AGsfKq87JmEbojYjdQbMGw_cX6KlqxI";
 
-document.getElementById("check").onclick=async function(){
- const result=document.getElementById("result");
- const id=document.getElementById("orderId").value.trim();
- const phone=document.getElementById("phone").value.trim();
+const result = document.getElementById("result");
+const checkButton = document.getElementById("check");
 
- if(!id||!phone){
-  result.textContent="Enter Order ID and Phone Number.";
-  return;
- }
+checkButton.addEventListener("click", async function () {
+  const id = document.getElementById("orderId").value.trim();
+  const phone = document.getElementById("phone").value.trim();
 
- this.disabled=true;
- result.textContent="Checking order...";
-
- try{
-  if(!window.supabase) throw new Error("Connection library not loaded");
-
-  const db=window.supabase.createClient(URL,KEY);
-  const {data,error}=await db.rpc("track_customer_order",{
-   p_order_id:id,
-   p_phone:phone
-  });
-
-  if(error) throw error;
-
-  if(!data){
-   result.textContent="Order not found. Check ID and phone number.";
-  }else{
-   const o=Array.isArray(data)?data[0]:data;
-   result.innerHTML="";
-   const h=document.createElement("h3");
-   h.textContent="Your Order Details";
-   result.appendChild(h);
-
-   ["Product: "+o.product,"Size: "+o.size,
-   "Quantity: "+o.quantity,"Status: "+o.status].forEach(t=>{
-    const p=document.createElement("p");
-    p.textContent=t;
-    result.appendChild(p);
-   });
+  if (!id || !phone) {
+    result.textContent = "Please enter Order ID and Phone Number.";
+    return;
   }
- }catch(e){
-  result.textContent="Error: "+(e.message||"Please try again.");
- }finally{
-  this.disabled=false;
- }
-};
+
+  checkButton.disabled = true;
+  result.textContent = "Checking order...";
+
+  try {
+    if (!window.supabase) {
+      throw new Error("Supabase library not loaded. Refresh the page.");
+    }
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const response = await db.rpc("track_customer_order", {
+      p_order_id: id,
+      p_phone: phone
+    });
+
+    if (response.error) {
+      throw response.error;
+    }
+
+    const order = response.data;
+
+    if (!order) {
+      result.textContent = "Order not found. Please check your ID and phone number.";
+      return;
+    }
+
+    result.innerHTML = "";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Your Order Details";
+    result.appendChild(heading);
+
+    [
+      "Product: " + (order.product ?? ""),
+      "Size: " + (order.size ?? ""),
+      "Quantity: " + (order.quantity ?? ""),
+      "Order Status: " + (order.status ?? "New")
+    ].forEach(function (item) {
+      const p = document.createElement("p");
+      p.textContent = item;
+      result.appendChild(p);
+    });
+
+  } catch (error) {
+    result.textContent = "Error: " + (error.message || "Please try again.");
+  } finally {
+    checkButton.disabled = false;
+  }
+});
 </script>
 </body>
 </html>
