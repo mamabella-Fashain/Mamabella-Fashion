@@ -10,6 +10,7 @@ body{margin:0;font-family:Arial;background:#f7f6f2;color:#171717}
 header{background:#111;color:#d8b45a;text-align:center;padding:25px}
 header h1{font-size:34px;letter-spacing:3px;margin:0}
 header p{color:white}
+.shop-logo{max-width:200px;max-height:110px;object-fit:contain;display:block;margin:0 auto 10px}
 nav{background:#222;text-align:center;padding:13px}
 nav a{color:white;text-decoration:none;margin:8px}
 .hero{text-align:center;padding:45px 15px;background:#e9e3d6}
@@ -33,7 +34,8 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <body>
 
 <header>
-<h1>MAMABELLA</h1>
+<img id="shopLogo" class="shop-logo" alt="MamaBella Logo" hidden>
+<h1 id="shopName">MAMABELLA</h1>
 <p>Premium Jeans, Shirts & T-Shirts</p>
 </header>
 
@@ -134,6 +136,38 @@ function apiHeaders(json=false){
  return h;
 }
 
+/* AUTOMATIC SHOP LOGO */
+async function loadShopLogo(){
+ try{
+  const response=await fetch(
+   SUPABASE_URL+"/rest/v1/site_settings?select=logo_url&id=eq.1",
+   {
+    method:"GET",
+    cache:"no-store",
+    headers:apiHeaders()
+   }
+  );
+
+  if(!response.ok)return;
+
+  const data=await response.json();
+  const logo=document.getElementById("shopLogo");
+  const name=document.getElementById("shopName");
+
+  if(data[0] && data[0].logo_url){
+   logo.src=data[0].logo_url+"?v="+Date.now();
+   logo.hidden=false;
+   name.hidden=true;
+  }else{
+   logo.hidden=true;
+   name.hidden=false;
+  }
+ }catch(error){
+  console.log("Logo loading:",error);
+ }
+}
+
+/* PRODUCTS */
 async function loadLiveProducts(){
  const note=document.getElementById("catalogMessage");
  const grid=document.getElementById("productList");
@@ -266,6 +300,7 @@ document.getElementById("product").addEventListener("change",function(){
  updateChoices(this.value);
 });
 
+/* CUSTOMER ORDER */
 document.getElementById("orderForm").addEventListener("submit",async function(e){
  e.preventDefault();
 
@@ -273,14 +308,14 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
  const status=document.getElementById("message");
 
  const order={
-  customer_name:customerName.value.trim(),
-  phone:phone.value.trim(),
-  product:product.value,
-  size:size.value,
-  color:color.value,
-  quantity:Number(quantity.value),
-  address:address.value.trim(),
-  details:details.value.trim()
+  customer_name:document.getElementById("customerName").value.trim(),
+  phone:document.getElementById("phone").value.trim(),
+  product:document.getElementById("product").value,
+  size:document.getElementById("size").value,
+  color:document.getElementById("color").value,
+  quantity:Number(document.getElementById("quantity").value),
+  address:document.getElementById("address").value.trim(),
+  details:document.getElementById("details").value.trim()
  };
 
  if(!order.size||!order.color){
@@ -342,6 +377,7 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
  }
 });
 
+/* ORDER TRACKING */
 async function trackOrder(){
  const id=document.getElementById("trackId").value.trim();
  const phoneNumber=document.getElementById("trackPhone").value.trim();
@@ -403,6 +439,7 @@ async function trackOrder(){
  }
 }
 
+loadShopLogo();
 loadLiveProducts();
 </script>
 </body>
