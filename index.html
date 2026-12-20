@@ -11,7 +11,6 @@ body{margin:0;font-family:Arial;background:#f7f6f2;color:#171717}
 header{background:#111;color:#d8b45a;text-align:center;padding:25px}
 header h1{font-size:34px;letter-spacing:3px;margin:0}
 header p{color:white}
-.shop-logo{display:block;width:min(90vw,500px);height:auto;max-width:100%;object-fit:contain;margin:0 auto 10px}
 nav{background:#222;text-align:center;padding:13px}
 nav a{color:white;text-decoration:none;margin:8px}
 .hero{text-align:center;padding:45px 15px;background:#e9e3d6}
@@ -30,12 +29,41 @@ label{font-weight:bold}
 .order button{width:100%}
 #message,#trackResult{font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.8}
 footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35px}
+#loginGate{min-height:100vh;background:#111;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:#fff;width:100%;max-width:420px;padding:28px;border-radius:12px;text-align:center}
+.login-card h1{color:#a17a2c;letter-spacing:3px}
+.login-card p{color:#555}
+.login-card button{width:100%;margin:7px 0}
+#gateMessage{font-weight:bold;overflow-wrap:anywhere}
+#siteContent{display:none}
 </style>
 </head>
 <body>
 
+<!-- LOGIN SCREEN -->
+<div id="loginGate">
+ <div class="login-card">
+  <h1>MAMABELLA</h1>
+  <p>Premium Clothing for Men</p>
+  <h2>Customer Login</h2>
+
+  <label>Email Address</label>
+  <input id="authEmail" type="email" placeholder="Enter your email" autocomplete="email">
+
+  <label>Password</label>
+  <input id="authPassword" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password">
+
+  <button type="button" onclick="loginCustomer()">LOGIN</button>
+  <button type="button" onclick="signUpCustomer()">CREATE ACCOUNT</button>
+  <p id="gateMessage">Login or create your MamaBella account.</p>
+ </div>
+</div>
+
+<!-- WEBSITE: VISIBLE ONLY AFTER LOGIN -->
+<div id="siteContent">
+
 <header>
-<img id="shopLogo" class="shop-logo" alt="MamaBella Logo" hidden>
+<img id="shopLogo" alt="MamaBella Logo" hidden style="width:min(90vw,500px);height:auto;max-width:100%;margin:auto">
 <h1 id="shopName">MAMABELLA</h1>
 <p>Premium Jeans, Shirts & T-Shirts</p>
 </header>
@@ -52,7 +80,7 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <section class="hero" id="home">
 <h2>Style That Defines You</h2>
 <p>Premium Clothing for Men | Quality | Comfort | Style</p>
-<a href="#shop"><button>EXPLORE COLLECTION</button></a>
+<a href="#shop"><button type="button">EXPLORE COLLECTION</button></a>
 </section>
 
 <section class="section" id="shop">
@@ -64,19 +92,9 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <section class="section" id="account">
 <h2>My Account</h2>
 <div class="order">
-<p id="authStatus">Login or create your MamaBella account.</p>
-
-<label>Email Address</label>
-<input id="authEmail" type="email" placeholder="Enter your email" autocomplete="email">
-
-<label>Password</label>
-<input id="authPassword" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password">
-
-<button id="signupButton" type="button" onclick="signUpCustomer()">CREATE ACCOUNT</button>
-<button id="loginButton" type="button" onclick="loginCustomer()">LOGIN</button>
-<button id="logoutButton" type="button" onclick="logoutCustomer()" style="display:none">LOGOUT</button>
-<button id="myOrdersButton" type="button" onclick="loadMyOrders()" style="display:none">MY ORDERS</button>
-
+<p id="authStatus">You are logged in.</p>
+<button type="button" onclick="loadMyOrders()">MY ORDERS</button>
+<button type="button" onclick="logoutCustomer()">LOGOUT</button>
 <div id="myOrders"></div>
 </div>
 </section>
@@ -131,10 +149,8 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <div class="order">
 <label>Order ID</label>
 <input id="trackId" placeholder="MB-2026-ABCDE">
-
 <label>Phone Number</label>
 <input id="trackPhone" type="tel">
-
 <button id="trackButton" type="button" onclick="trackOrder()">CHECK ORDER STATUS</button>
 <div id="trackResult"></div>
 </div>
@@ -148,12 +164,12 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <p>© 2026 MamaBella. All Rights Reserved.</p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
-
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let products=[];
@@ -163,74 +179,76 @@ function showAuthState(user){
  currentCustomer=user||null;
  const loggedIn=!!user;
 
- document.getElementById("authStatus").textContent=
- loggedIn?"Logged in: "+user.email:"Please login or create an account.";
+ document.getElementById("loginGate").style.display=loggedIn?"none":"flex";
+ document.getElementById("siteContent").style.display=loggedIn?"block":"none";
 
- document.getElementById("signupButton").style.display=loggedIn?"none":"block";
- document.getElementById("loginButton").style.display=loggedIn?"none":"block";
- document.getElementById("logoutButton").style.display=loggedIn?"block":"none";
- document.getElementById("myOrdersButton").style.display=loggedIn?"block":"none";
+ if(loggedIn){
+  document.getElementById("authStatus").textContent="Logged in: "+user.email;
+ }
 }
 
 async function signUpCustomer(){
  const email=document.getElementById("authEmail").value.trim();
  const password=document.getElementById("authPassword").value;
- const status=document.getElementById("authStatus");
+ const msg=document.getElementById("gateMessage");
 
  if(!email||password.length<6){
-  status.textContent="Enter valid email and password (minimum 6 characters).";
+  msg.textContent="Enter valid email and password (minimum 6 characters).";
   return;
  }
 
- status.textContent="Creating account...";
+ msg.textContent="Creating account...";
 
  const {data,error}=await db.auth.signUp({email,password});
 
  if(error){
-  status.textContent="Signup error: "+error.message;
+  msg.textContent="Signup error: "+error.message;
   return;
  }
 
  if(data.session){
+  msg.textContent="Account created.";
   showAuthState(data.user);
-  status.textContent="Account created and logged in.";
  }else{
-  status.textContent="Account created. Check your email to confirm, then login.";
+  msg.textContent="Account created. Check your email to confirm, then login.";
  }
 }
 
 async function loginCustomer(){
  const email=document.getElementById("authEmail").value.trim();
  const password=document.getElementById("authPassword").value;
- const status=document.getElementById("authStatus");
+ const msg=document.getElementById("gateMessage");
 
  if(!email||!password){
-  status.textContent="Enter email and password.";
+  msg.textContent="Enter email and password.";
   return;
  }
 
- status.textContent="Logging in...";
+ msg.textContent="Logging in...";
 
  const {data,error}=await db.auth.signInWithPassword({email,password});
 
  if(error){
-  status.textContent="Login error: "+error.message;
+  msg.textContent="Login error: "+error.message;
   return;
  }
 
+ msg.textContent="Login successful.";
  showAuthState(data.user);
- status.textContent="Login successful.";
 }
 
 async function logoutCustomer(){
  const {error}=await db.auth.signOut();
 
  if(error){
-  document.getElementById("authStatus").textContent=error.message;
+  alert("Logout error: "+error.message);
   return;
  }
 
  document.getElementById("myOrders").innerHTML="";
+ document.getElementById("authEmail").value="";
+ document.getElementById("authPassword").value="";
+ document.getElementById("gateMessage").textContent="You have logged out. Please login.";
  showAuthState(null);
 }
 
@@ -263,9 +281,8 @@ async function loadMyOrders(){
 
  data.forEach(order=>{
   const p=document.createElement("p");
-  p.textContent=(order.order_code||"Order")+" | "+
-  order.product+" | Size: "+order.size+
-  " | Qty: "+order.quantity+
+  p.textContent=(order.order_code||"Order")+" | "+order.product+
+  " | Size: "+order.size+" | Qty: "+order.quantity+
   " | Status: "+(order.status||"New");
   area.appendChild(p);
  });
@@ -319,7 +336,6 @@ async function loadLiveProducts(){
   );
 
   const body=await response.text();
-
   if(!response.ok)throw new Error(body);
 
   products=JSON.parse(body);
@@ -338,6 +354,7 @@ async function loadLiveProducts(){
    const img=document.createElement("img");
    img.src=item.image_url||"";
    img.alt=item.name||"Product";
+   img.loading="lazy";
 
    const title=document.createElement("h3");
    title.textContent=item.name;
@@ -354,17 +371,14 @@ async function loadLiveProducts(){
 
    const sizeText=document.createElement("p");
    sizeText.className="sizes";
-   sizeText.textContent=sizes.length?
-   "Available Sizes: "+sizes.join(", "):
-   "Please contact us for sizes";
+   sizeText.textContent=sizes.length?"Available Sizes: "+sizes.join(", "):"Please contact us for sizes";
 
    const colorText=document.createElement("p");
    colorText.className="sizes";
-   colorText.textContent=colors.length?
-   "Available Colors: "+colors.join(", "):
-   "Please contact us for colors";
+   colorText.textContent=colors.length?"Available Colors: "+colors.join(", "):"Please contact us for colors";
 
    const btn=document.createElement("button");
+   btn.type="button";
    btn.textContent="ORDER NOW";
    btn.onclick=()=>chooseProduct(item.name);
 
@@ -378,7 +392,6 @@ async function loadLiveProducts(){
   });
 
   note.textContent="Fresh collection from MamaBella";
-
  }catch(error){
   note.textContent="Products could not load: "+error.message;
  }
@@ -391,7 +404,6 @@ function updateChoices(name){
 
  size.innerHTML='<option value="">Choose Size</option>';
  color.innerHTML='<option value="">Choose Color</option>';
-
  size.disabled=true;
  color.disabled=true;
 
@@ -405,16 +417,12 @@ function updateChoices(name){
 
  sizes.forEach(v=>{
   const o=document.createElement("option");
-  o.value=v;
-  o.textContent=v;
-  size.appendChild(o);
+  o.value=v;o.textContent=v;size.appendChild(o);
  });
 
  colors.forEach(v=>{
   const o=document.createElement("option");
-  o.value=v;
-  o.textContent=v;
-  color.appendChild(o);
+  o.value=v;o.textContent=v;color.appendChild(o);
  });
 
  if(sizes.length)size.disabled=false;
@@ -462,10 +470,7 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
 
  try{
   const {data:sessionData}=await db.auth.getSession();
-
-  if(!sessionData.session){
-   throw new Error("Please login before placing an order.");
-  }
+  if(!sessionData.session)throw new Error("Please login before placing an order.");
 
   const {data:orderCode,error}=await db.rpc("place_customer_order",{
    p_customer_name:order.customer_name,
@@ -474,32 +479,26 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
    p_size:order.size,
    p_quantity:order.quantity,
    p_address:order.address,
-   p_details:"Color: "+order.color+
-   (order.details?"\n"+order.details:"")
+   p_details:"Color: "+order.color+(order.details?"\n"+order.details:"")
   });
 
   if(error)throw error;
-
-  if(typeof orderCode!=="string"||!orderCode){
-   throw new Error("Order ID was not returned.");
-  }
+  if(typeof orderCode!=="string"||!orderCode)throw new Error("Order ID was not returned.");
 
   status.textContent="Order saved! ID: "+orderCode+". Opening WhatsApp...";
 
-  const message=
-   "MAMABELLA CUSTOMER ORDER\n\n"+
-   "Order ID: "+orderCode+"\n"+
-   "Name: "+order.customer_name+"\n"+
-   "Phone: "+order.phone+"\n"+
-   "Product: "+order.product+"\n"+
-   "Size: "+order.size+"\n"+
-   "Color: "+order.color+"\n"+
-   "Quantity: "+order.quantity+"\n"+
-   "Address: "+order.address+"\n"+
-   "Details: "+order.details;
+  const message="MAMABELLA CUSTOMER ORDER\n\n"+
+  "Order ID: "+orderCode+"\n"+
+  "Name: "+order.customer_name+"\n"+
+  "Phone: "+order.phone+"\n"+
+  "Product: "+order.product+"\n"+
+  "Size: "+order.size+"\n"+
+  "Color: "+order.color+"\n"+
+  "Quantity: "+order.quantity+"\n"+
+  "Address: "+order.address+"\n"+
+  "Details: "+order.details;
 
-  window.location.href=
-   "https://wa.me/9779823221430?text="+encodeURIComponent(message);
+  window.location.href="https://wa.me/9779823221430?text="+encodeURIComponent(message);
 
  }catch(error){
   status.textContent="Order error: "+error.message;
@@ -528,15 +527,11 @@ async function trackOrder(){
    {
     method:"POST",
     headers:apiHeaders(true),
-    body:JSON.stringify({
-     p_order_id:id,
-     p_phone:phoneNumber
-    })
+    body:JSON.stringify({p_order_id:id,p_phone:phoneNumber})
    }
   );
 
   const body=await response.text();
-
   if(!response.ok)throw new Error(body);
 
   const data=JSON.parse(body);
@@ -547,7 +542,6 @@ async function trackOrder(){
   }
 
   result.textContent="";
-
   const heading=document.createElement("h3");
   heading.textContent="Your Order Details";
   result.appendChild(heading);
