@@ -25,75 +25,64 @@ button{background:#d6b45b;font-weight:bold;border:0}
 <button id="check">CHECK ORDER STATUS</button>
 <div id="result"></div>
 </div>
-
 <script>
 const SUPABASE_URL = "https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_AGsfKq87JmEbojYjdQbMGw_cX6KlqxI";
 
 const result = document.getElementById("result");
-const checkButton = document.getElementById("check");
+const button = document.getElementById("check");
 
-checkButton.addEventListener("click", async function () {
-  const id = document.getElementById("orderId").value.trim();
-  const phone = document.getElementById("phone").value.trim();
+button.onclick = async function(){
+ const id = document.getElementById("orderId").value.trim();
+ const phone = document.getElementById("phone").value.trim();
 
-  if (!id || !phone) {
-    result.textContent = "Please enter Order ID and Phone Number.";
-    return;
+ if(!id || !phone){
+  result.textContent = "Enter Order ID and Phone Number.";
+  return;
+ }
+
+ button.disabled = true;
+ result.textContent = "Checking order...";
+
+ try{
+  const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+  const {data,error} = await db.rpc("track_customer_order",{
+   p_order_id:id,
+   p_phone:phone
+  });
+
+  if(error) throw error;
+
+  if(!data){
+   result.textContent = "Order not found. Check your details.";
+   return;
   }
 
-  checkButton.disabled = true;
-  result.textContent = "Checking order...";
+  const o = Array.isArray(data) ? data[0] : data;
+  result.innerHTML = "";
 
-  try {
-    if (!window.supabase) {
-      throw new Error("Supabase library not loaded. Refresh the page.");
-    }
+  const h = document.createElement("h3");
+  h.textContent = "Your Order Details";
+  result.appendChild(h);
 
-    const db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+  [
+   "Order ID: " + id,
+   "Product: " + (o.product || ""),
+   "Quantity: " + (o.quantity || ""),
+   "Order Status: " + (o.status || "New")
+  ].forEach(function(value){
+   const p = document.createElement("p");
+   p.textContent = value;
+   result.appendChild(p);
+  });
 
-    const response = await db.rpc("track_customer_order", {
-      p_order_id: id,
-      p_phone: phone
-    });
-
-    if (response.error) {
-      throw response.error;
-    }
-
-    const order = response.data;
-
-    if (!order) {
-      result.textContent = "Order not found. Please check your ID and phone number.";
-      return;
-    }
-
-    result.innerHTML = "";
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Your Order Details";
-    result.appendChild(heading);
-
-    [
-      "Product: " + (order.product ?? ""),
-      "Size: " + (order.size ?? ""),
-      "Quantity: " + (order.quantity ?? ""),
-      "Order Status: " + (order.status ?? "New")
-    ].forEach(function (item) {
-      const p = document.createElement("p");
-      p.textContent = item;
-      result.appendChild(p);
-    });
-
-  } catch (error) {
-    result.textContent = "Error: " + (error.message || "Please try again.");
-  } finally {
-    checkButton.disabled = false;
-  }
-});
+ }catch(e){
+  result.textContent = "Error: " + e.message;
+ }finally{
+  button.disabled = false;
+ }
+};
 </script>
 </body>
 </html>
