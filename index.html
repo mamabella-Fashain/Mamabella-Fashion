@@ -29,6 +29,8 @@
     .carthead{display:flex;justify-content:space-between;align-items:center}.cartline{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:13px 0;font-size:14px}
     .empty{color:#777;padding:25px 0}.total{font-size:18px;font-weight:bold;margin:20px 0}
     footer{text-align:center;background:#111;color:#ddd;padding:25px;font-size:12px;margin-top:35px}
+    footer a{color:var(--gold);text-decoration:none}
+    .wa-float{position:fixed;right:18px;bottom:18px;background:#25d366;color:#fff;text-decoration:none;padding:12px 16px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:4}
     @media(min-width:700px){.hero{padding-top:75px;padding-bottom:75px}.products{grid-template-columns:repeat(4,1fr)}}
   </style>
 </head>
@@ -58,12 +60,14 @@
   <aside class="cart">
     <div class="carthead"><h2>Your Cart</h2><button id="closeCart">✕</button></div>
     <div id="cartItems"></div><div class="total" id="total">Total: NPR 0</div>
-    <button class="goldbtn" style="width:100%" id="checkout">Continue</button>
-    <p class="note">Checkout is not connected yet. We will add secure customer details and order saving in the next stage.</p>
+    <button class="goldbtn" style="width:100%" id="checkout">Continue on WhatsApp</button>
+    <p class="note">Clicking Continue opens WhatsApp (+9779823221430) with your cart summary so you can confirm your order directly.</p>
   </aside>
 </div>
-<footer>© <span id="year"></span> MamaBella · Golbazar, Siraha, Nepal</footer>
+<a class="wa-float" href="https://wa.me/9779823221430" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+<footer>© <span id="year"></span> MamaBella · Golbazar, Siraha, Nepal · WhatsApp: <a href="https://wa.me/9779823221430">+9779823221430</a></footer>
 <script>
+const WHATSAPP_NUMBER = "9779823221430";
 const products = [
  {id:1,name:"Classic Blue Jeans",category:"Jeans",price:1450,img:"https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=80"},
  {id:2,name:"Premium Denim",category:"Jeans",price:1850,img:"https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=700&q=80"},
@@ -92,7 +96,13 @@ function renderCart(){
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderProducts()}));
 document.getElementById("openCart").onclick=()=>document.getElementById("cartPanel").classList.add("open");
 document.getElementById("closeCart").onclick=()=>document.getElementById("cartPanel").classList.remove("open");
-document.getElementById("checkout").onclick=()=>alert("Checkout will be connected after we set up secure customer accounts and order storage.");
+document.getElementById("checkout").onclick=()=>{
+ if(!cart.length){alert("Your cart is empty.");return;}
+ const lines=cart.map(x=>{const p=products.find(y=>y.id===x.id);return `- ${p.name} × ${x.qty} (${money(p.price*x.qty)})`;});
+ const total=cart.reduce((s,x)=>s+products.find(p=>p.id===x.id).price*x.qty,0);
+ const text=encodeURIComponent(`Hello MamaBella, I want to order:\n${lines.join("\n")}\nTotal: ${money(total)}`);
+ window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`,"_blank","noopener,noreferrer");
+};
 document.getElementById("year").textContent=new Date().getFullYear();
 renderProducts();renderCart();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
