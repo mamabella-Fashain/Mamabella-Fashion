@@ -92,7 +92,7 @@ async function loadOrders(){
    div.appendChild(p);
   });
   const select=document.createElement("select");
-  ["New","Processing","Delivered","Cancelled"].forEach(s=>{
+  ["New","Confirmed","Processing","Shipped","Delivered","Cancelled"].forEach(s=>{
    const option=document.createElement("option");
    option.value=s;option.textContent=s;
    if(s===o.status)option.selected=true;
