@@ -3,9 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MamaBella Admin Dashboard</title>
+<title>MamaBella Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:15px;background:#101010;color:white;font-family:Arial}
@@ -18,10 +17,8 @@ input,textarea,select{background:white;color:#111}
 button{background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.6}
 .hidden{display:none!important}
-.small{color:#ccc;font-size:13px}
 .nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}
-.nav button{padding:14px 5px}
-.nav button.active{background:#fff;color:#111}
+.nav button.active{background:white;color:#111}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{background:#303030;padding:16px;border-radius:10px;text-align:center}
 .stat strong{display:block;color:#d6b45b;font-size:25px;margin-top:8px}
@@ -32,17 +29,19 @@ button:disabled{opacity:.6}
 .product img{width:75px;height:75px;object-fit:cover;border-radius:8px}
 .product-info{flex:1;min-width:0}
 .danger{background:#b83232;color:white}
+.secondary{background:#777;color:white}
 .whatsapp{background:#25D366;color:white}
 .order{border:1px solid #444}
 .order p{overflow-wrap:anywhere}
+.actions{min-width:90px;width:100px}
 @media(max-width:500px){
 .stats{grid-template-columns:repeat(2,1fr)}
-.product{align-items:flex-start}
+.product{align-items:flex-start;flex-wrap:wrap}
 .product img{width:65px;height:65px}
+.actions{width:100%;display:flex;gap:5px}
 }
 </style>
 </head>
-
 <body>
 <div class="wrap">
 <h1>MAMABELLA ADMIN</h1>
@@ -56,14 +55,12 @@ button:disabled{opacity:.6}
 </div>
 
 <div id="dashboard" class="hidden">
-
 <div class="nav">
 <button id="tabDashboard" class="active" onclick="showTab('home')">DASHBOARD</button>
 <button id="tabProducts" onclick="showTab('products')">PRODUCTS</button>
 <button id="tabOrders" onclick="showTab('orders')">ORDERS</button>
 </div>
 
-<!-- DASHBOARD TAB -->
 <section id="homeTab">
 <div class="card">
 <h2>Dashboard Overview</h2>
@@ -79,11 +76,9 @@ button:disabled{opacity:.6}
 </div>
 </section>
 
-<!-- PRODUCTS TAB -->
 <section id="productsTab" class="hidden">
-<div class="card">
-<h2>ADD NEW PRODUCT</h2>
-
+<div class="card" id="productForm">
+<h2 id="formTitle">ADD NEW PRODUCT</h2>
 <input id="productName" placeholder="Product Name">
 <input id="productPrice" type="number" min="0" placeholder="Price NPR">
 <textarea id="productDescription" placeholder="Product Description"></textarea>
@@ -120,9 +115,12 @@ button:disabled{opacity:.6}
 <label><input class="colorChoice" type="checkbox" value="Grey">Grey</label>
 </div>
 
-<label>Choose Product Photo</label>
+<label>Product Photo (Edit mein optional)</label>
 <input id="productPhoto" type="file" accept="image/*">
-<button id="saveBtn" onclick="addProduct()">ADD PRODUCT</button>
+<p id="currentPhoto" class="small"></p>
+
+<button id="saveBtn" onclick="saveProduct()">ADD PRODUCT</button>
+<button id="cancelEditBtn" class="secondary hidden" onclick="cancelEdit()">CANCEL EDIT</button>
 <p id="productMsg"></p>
 </div>
 
@@ -133,7 +131,6 @@ button:disabled{opacity:.6}
 </div>
 </section>
 
-<!-- ORDERS TAB -->
 <section id="ordersTab" class="hidden">
 <div class="card">
 <h2>ORDERS MANAGEMENT</h2>
@@ -153,9 +150,11 @@ button:disabled{opacity:.6}
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
 const ADMIN_EMAIL="mamabella2026@outlook.com";
-
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
 let currentOrders=[];
+let editingProductId=null;
+let editingImageUrl="";
 
 function showTab(tab){
  ["home","products","orders"].forEach(t=>{
@@ -190,12 +189,60 @@ async function refreshAll(){
  updateStats();
 }
 
-async function addProduct(){
+function getChecked(className){
+ return Array.from(document.querySelectorAll("."+className+":checked")).map(x=>x.value);
+}
+
+function setChecked(className,values){
+ document.querySelectorAll("."+className).forEach(x=>{
+  x.checked=(values||[]).includes(x.value);
+ });
+}
+
+function cancelEdit(){
+ editingProductId=null;
+ editingImageUrl="";
+ document.getElementById("formTitle").textContent="ADD NEW PRODUCT";
+ document.getElementById("saveBtn").textContent="ADD PRODUCT";
+ document.getElementById("cancelEditBtn").classList.add("hidden");
+ document.getElementById("productName").value="";
+ document.getElementById("productPrice").value="";
+ document.getElementById("productDescription").value="";
+ document.getElementById("productPhoto").value="";
+ document.getElementById("currentPhoto").textContent="";
+ document.getElementById("productMsg").textContent="";
+ setChecked("sizeChoice",[]);
+ setChecked("colorChoice",[]);
+}
+
+function editProduct(p){
+ editingProductId=p.id;
+ editingImageUrl=p.image_url||"";
+
+ document.getElementById("formTitle").textContent="EDIT PRODUCT";
+ document.getElementById("saveBtn").textContent="SAVE CHANGES";
+ document.getElementById("cancelEditBtn").classList.remove("hidden");
+
+ document.getElementById("productName").value=p.name||"";
+ document.getElementById("productPrice").value=p.price||"";
+ document.getElementById("productDescription").value=p.description||"";
+ document.getElementById("productPhoto").value="";
+ document.getElementById("currentPhoto").textContent=
+  editingImageUrl?"Current photo will be kept if no new photo is selected.":"No current photo.";
+
+ setChecked("sizeChoice",p.sizes||[]);
+ setChecked("colorChoice",p.colors||[]);
+
+ document.getElementById("productMsg").textContent="Editing: "+p.name;
+ document.getElementById("productForm").scrollIntoView({behavior:"smooth"});
+}
+
+async function saveProduct(){
  const name=document.getElementById("productName").value.trim();
  const price=document.getElementById("productPrice").value;
  const description=document.getElementById("productDescription").value.trim();
- const sizes=Array.from(document.querySelectorAll(".sizeChoice:checked")).map(x=>x.value);
- const colors=Array.from(document.querySelectorAll(".colorChoice:checked")).map(x=>x.value);
+ const sizes=getChecked("sizeChoice");
+ const colors=getChecked("colorChoice");
  const file=document.getElementById("productPhoto").files[0];
  const msg=document.getElementById("productMsg");
  const btn=document.getElementById("saveBtn");
@@ -203,42 +250,52 @@ async function addProduct(){
  if(!name||price===""){msg.textContent="Name aur price bharein";return;}
  if(!sizes.length){msg.textContent="Kam se kam ek size select karein";return;}
  if(!colors.length){msg.textContent="Kam se kam ek color select karein";return;}
- if(!file){msg.textContent="Photo chunein";return;}
- if(!file.type.startsWith("image/")){msg.textContent="Image file chunein";return;}
+ if(!editingProductId&&!file){msg.textContent="Product photo chunein";return;}
+ if(file&&!file.type.startsWith("image/")){msg.textContent="Image file chunein";return;}
 
  btn.disabled=true;
- msg.textContent="Uploading photo...";
+ msg.textContent="Saving product...";
 
  try{
-  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-  const path=Date.now()+"_"+safe;
+  let imageUrl=editingImageUrl;
 
-  const {error:upError}=await db.storage.from("product-images")
-   .upload(path,file,{contentType:file.type});
-  if(upError)throw upError;
+  if(file){
+   const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+   const path=Date.now()+"_"+safe;
 
-  const {data:url}=db.storage.from("product-images").getPublicUrl(path);
+   const {error:upError}=await db.storage.from("product-images")
+    .upload(path,file,{contentType:file.type});
+   if(upError)throw upError;
 
-  const {error:dbError}=await db.from("products").insert({
+   const {data:url}=db.storage.from("product-images").getPublicUrl(path);
+   imageUrl=url.publicUrl;
+  }
+
+  const productData={
    name:name,
    price:Number(price),
    description:description,
    sizes:sizes,
    colors:colors,
-   image_url:url.publicUrl,
+   image_url:imageUrl,
    active:true
-  });
-  if(dbError)throw dbError;
+  };
 
-  msg.textContent="Product successfully added!";
-  document.getElementById("productName").value="";
-  document.getElementById("productPrice").value="";
-  document.getElementById("productDescription").value="";
-  document.getElementById("productPhoto").value="";
-  document.querySelectorAll(".sizeChoice,.colorChoice").forEach(x=>x.checked=false);
+  let result;
+  if(editingProductId){
+   result=await db.from("products").update(productData).eq("id",editingProductId);
+  }else{
+   result=await db.from("products").insert(productData);
+  }
 
+  if(result.error)throw result.error;
+
+  msg.textContent=editingProductId?"Product updated successfully!":"Product added successfully!";
+  cancelEdit();
+  msg.textContent="Product saved successfully!";
   await loadProducts();
   updateStats();
+
  }catch(e){
   msg.textContent="Error: "+e.message;
  }
@@ -252,7 +309,11 @@ async function loadProducts(){
   .select("*").order("created_at",{ascending:false});
 
  if(error){box.textContent=error.message;return;}
- if(!data.length){box.textContent="No products yet";updateStats(0);return;}
+ if(!data.length){
+  box.textContent="No products yet";
+  document.getElementById("totalProducts").textContent="0";
+  return;
+ }
 
  box.innerHTML="";
  data.forEach(p=>{
@@ -280,19 +341,28 @@ async function loadProducts(){
 
   info.append(name,price,sizes,colors);
 
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const edit=document.createElement("button");
+  edit.textContent="EDIT";
+  edit.onclick=()=>editProduct(p);
+
   const del=document.createElement("button");
   del.className="danger";
   del.textContent="DELETE";
   del.onclick=()=>deleteProduct(p.id);
 
-  row.append(img,info,del);
+  actions.append(edit,del);
+  row.append(img,info,actions);
   box.appendChild(row);
  });
- updateStats(data.length);
+
+ document.getElementById("totalProducts").textContent=data.length;
 }
 
 async function deleteProduct(id){
- if(!confirm("Delete this product?"))return;
+ if(!confirm("Are you sure you want to delete this product?"))return;
  const {error}=await db.from("products").delete().eq("id",id);
  if(error){alert(error.message);return;}
  await loadProducts();
@@ -363,10 +433,7 @@ async function loadOrders(){
  updateStats();
 }
 
-function updateStats(productCount){
- if(typeof productCount==="number"){
-  document.getElementById("totalProducts").textContent=productCount;
- }
+function updateStats(){
  document.getElementById("totalOrders").textContent=currentOrders.length;
  document.getElementById("newOrders").textContent=currentOrders.filter(o=>o.status==="New").length;
  document.getElementById("processingOrders").textContent=currentOrders.filter(o=>o.status==="Processing").length;
