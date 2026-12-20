@@ -76,10 +76,10 @@ label{display:block;color:#ddd;margin-top:8px}
 
 <div class="card">
 <h3>LOGO SIZE - QUICK SETTINGS</h3>
-<label>Width (50–300 px)</label>
-<input id="dashboardLogoWidth" type="number" min="50" max="300" value="150">
-<label>Height (30–150 px)</label>
-<input id="dashboardLogoHeight" type="number" min="30" max="150" value="60">
+<label>Width (50–3000 px)</label>
+<input id="dashboardLogoWidth" type="number" min="50" max="3000" value="150">
+<label>Height (30–2000 px)</label>
+<input id="dashboardLogoHeight" type="number" min="30" max="2000" value="60">
 <button onclick="saveLogoSize()">SAVE LOGO SIZE</button>
 <p id="dashboardLogoSizeMsg"></p>
 </div>
@@ -166,10 +166,10 @@ label{display:block;color:#ddd;margin-top:8px}
 
 <div class="card">
 <h3>Logo Display Size</h3>
-<label>Width (50–300 px)</label>
-<input id="logoWidth" type="number" min="50" max="300" value="150">
-<label>Height (30–150 px)</label>
-<input id="logoHeight" type="number" min="30" max="150" value="60">
+<label>Width (50–3000 px)</label>
+<input id="logoWidth" type="number" min="50" max="3000" value="150">
+<label>Height (30–2000 px)</label>
+<input id="logoHeight" type="number" min="30" max="2000" value="60">
 <button onclick="saveLogoSize()">SAVE LOGO SIZE</button>
 <p id="logoSizeMsg"></p>
 </div>
@@ -551,9 +551,9 @@ const width=Number(useSettings?settingsWidth.value:dashboardWidth.value);
 const height=Number(useSettings?settingsHeight.value:dashboardHeight.value);
 
 if(!Number.isFinite(width)||!Number.isFinite(height)||
-width<50||width>300||height<30||height>150){
-msg("dashboardLogoSizeMsg","Width 50-300 aur height 30-150 ke beech honi chahiye.");
-msg("logoSizeMsg","Width 50-300 aur height 30-150 ke beech honi chahiye.");
+width<50||width>3000||height<30||height>2000){
+msg("dashboardLogoSizeMsg","Width 50-3000 aur height 30-2000 ke beech honi chahiye.");
+msg("logoSizeMsg","Width 50-3000 aur height 30-2000 ke beech honi chahiye.");
 return;
 }
 
