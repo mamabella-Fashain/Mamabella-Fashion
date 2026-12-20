@@ -11,7 +11,19 @@ body{margin:0;font-family:Arial;background:#f7f6f2;color:#171717}
 header{background:#111;color:#d8b45a;text-align:center;padding:25px}
 header h1{font-size:34px;letter-spacing:3px;margin:0}
 header p{color:white}
-.shop-logo{display:block;object-fit:fill;margin:0 auto 10px;max-width:100%;max-height:none}
+.shop-logo{
+ display:block;
+ width:min(90vw,500px)!important;
+ height:auto!important;
+ max-width:100%;
+ max-height:none;
+ object-fit:contain;
+ background:#fff;
+ padding:0;
+ margin:0 auto 10px;
+ transform:scale(1.15);
+ transform-origin:center
+}
 nav{background:#222;text-align:center;padding:13px}
 nav a{color:white;text-decoration:none;margin:8px}
 .hero{text-align:center;padding:45px 15px;background:#e9e3d6}
@@ -137,16 +149,12 @@ function apiHeaders(json=false){
  return h;
 }
 
-/* AUTOMATIC SHOP LOGO + ADMIN DISPLAY SIZE */
+/* SHOP LOGO */
 async function loadShopLogo(){
  try{
   const response=await fetch(
    SUPABASE_URL+"/rest/v1/site_settings?select=logo_url,logo_width,logo_height&id=eq.1",
-   {
-    method:"GET",
-    cache:"no-store",
-    headers:apiHeaders()
-   }
+   {method:"GET",cache:"no-store",headers:apiHeaders()}
   );
 
   if(!response.ok)throw new Error(await response.text());
@@ -155,16 +163,7 @@ async function loadShopLogo(){
   const logo=document.getElementById("shopLogo");
   const name=document.getElementById("shopName");
 
-  if(data[0] && data[0].logo_url){
-   const width=Number(data[0].logo_width)||150;
-   const height=Number(data[0].logo_height)||60;
-
-   logo.style.width=width+"px";
-   logo.style.height=height+"px";
-   logo.style.maxWidth="100%";
-   logo.style.maxHeight="none";
-   logo.style.objectFit="fill";
-
+  if(data[0]&&data[0].logo_url){
    logo.src=data[0].logo_url+"?v="+Date.now();
    logo.hidden=false;
    name.hidden=true;
@@ -191,16 +190,11 @@ async function loadLiveProducts(){
    "/rest/v1/products?select=name,price,description,image_url,sizes,colors&active=eq.true&order=created_at.desc";
 
   const response=await fetch(url,{
-   method:"GET",
-   cache:"no-store",
-   headers:apiHeaders()
+   method:"GET",cache:"no-store",headers:apiHeaders()
   });
 
   const body=await response.text();
-
-  if(!response.ok){
-   throw new Error("HTTP "+response.status+" - "+body);
-  }
+  if(!response.ok)throw new Error("HTTP "+response.status+" - "+body);
 
   products=JSON.parse(body);
 
@@ -258,7 +252,6 @@ async function loadLiveProducts(){
   });
 
   note.textContent="Fresh collection from MamaBella";
-
  }catch(error){
   console.error(error);
   note.textContent="Products could not load: "+error.message;
@@ -285,16 +278,12 @@ function updateChoices(name){
 
  sizes.forEach(v=>{
   const o=document.createElement("option");
-  o.value=v;
-  o.textContent=v;
-  size.appendChild(o);
+  o.value=v;o.textContent=v;size.appendChild(o);
  });
 
  colors.forEach(v=>{
   const o=document.createElement("option");
-  o.value=v;
-  o.textContent=v;
-  color.appendChild(o);
+  o.value=v;o.textContent=v;color.appendChild(o);
  });
 
  if(sizes.length)size.disabled=false;
