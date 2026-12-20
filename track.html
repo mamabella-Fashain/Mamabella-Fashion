@@ -25,9 +25,10 @@ button{background:#d6b45b;font-weight:bold;border:0}
 <button id="check">CHECK ORDER STATUS</button>
 <div id="result"></div>
 </div>
+
 <script>
 const SUPABASE_URL = "https://egjmrblirkitglejjduh.supabase.co";
-const SUPABASE_KEY = "sb_publishable_AGsfKq87JmEbojYjdQbMGw_cX6KlqxI";
+const SUPABASE_KEY = "sb_publishable_db1_PGp9M1y4uU3ZX3sUyg_pT-yRE0Q";
 
 const result = document.getElementById("result");
 const button = document.getElementById("check");
@@ -45,7 +46,12 @@ button.onclick = async function(){
  result.textContent = "Checking order...";
 
  try{
-  const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  if(!window.supabase) throw new Error("Supabase library not loaded");
+
+  const db = window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_KEY
+  );
 
   const {data,error} = await db.rpc("track_customer_order",{
    p_order_id:id,
@@ -55,7 +61,7 @@ button.onclick = async function(){
   if(error) throw error;
 
   if(!data){
-   result.textContent = "Order not found. Check your details.";
+   result.textContent = "Order not found. Check ID and phone number.";
    return;
   }
 
