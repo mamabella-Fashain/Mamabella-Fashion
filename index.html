@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111">
 <title>MamaBella | Premium Clothing</title>
 <style>
 *{box-sizing:border-box}
@@ -11,8 +10,8 @@ body{margin:0;font-family:Arial;background:#f7f6f2;color:#171717}
 header{background:#111;color:#d8b45a;text-align:center;padding:25px}
 header h1{font-size:34px;letter-spacing:3px;margin:0}
 header p{color:white}
-nav{background:#222;text-align:center;padding:13px;position:sticky;top:0;z-index:5}
-nav a{color:white;text-decoration:none;margin:8px;display:inline-block}
+nav{background:#222;text-align:center;padding:13px}
+nav a{color:white;text-decoration:none;margin:8px}
 .hero{text-align:center;padding:45px 15px;background:#e9e3d6}
 .section{padding:30px 15px;max-width:1050px;margin:auto}
 h2{text-align:center}
@@ -62,7 +61,6 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <h2>Customer Order Form</h2>
 <div class="order">
 <form id="orderForm">
-
 <label>Customer Name</label>
 <input id="customerName" required>
 
@@ -78,13 +76,13 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <select id="size" required disabled>
 <option value="">Choose Product First</option>
 </select>
-<p id="sizeMessage" style="font-size:13px;color:#777"></p>
+<p id="sizeMessage"></p>
 
 <label>Color</label>
 <select id="color" required disabled>
 <option value="">Choose Product First</option>
 </select>
-<p id="colorMessage" style="font-size:13px;color:#777"></p>
+<p id="colorMessage"></p>
 
 <label>Quantity</label>
 <input id="quantity" type="number" min="1" value="1" required>
@@ -111,7 +109,7 @@ Order is confirmed only after MamaBella contacts you.
 <input id="trackId" placeholder="MB-2026-ABCDE">
 <label>Phone Number</label>
 <input id="trackPhone" type="tel">
-<button id="trackButton" onclick="trackOrder()">CHECK ORDER STATUS</button>
+<button id="trackButton" type="button" onclick="trackOrder()">CHECK ORDER STATUS</button>
 <div id="trackResult"></div>
 </div>
 </section>
@@ -126,94 +124,47 @@ Order is confirmed only after MamaBella contacts you.
 
 <script>
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
-const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImVnam1yYmxpcmtpdGdsZWpqZHVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NTY3NDYsImV4cCI6MjExMzMzMjc0Nn0.LFfAXatcclLpFQyu0wQ7sVj7UST4kcDoZJvbVXbuKuk";
+const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
 
 let products=[];
 
-function updateChoices(name){
- const sizeSelect=document.getElementById("size");
- const colorSelect=document.getElementById("color");
- const sizeMessage=document.getElementById("sizeMessage");
- const colorMessage=document.getElementById("colorMessage");
-
- sizeSelect.innerHTML='<option value="">Choose Size</option>';
- colorSelect.innerHTML='<option value="">Choose Color</option>';
- sizeSelect.disabled=true;
- colorSelect.disabled=true;
- sizeMessage.textContent="";
- colorMessage.textContent="";
-
- const item=products.find(p=>p.name===name);
-
- if(!item){
-  sizeMessage.textContent="Please choose a product first.";
-  colorMessage.textContent="Please choose a product first.";
-  return;
- }
-
- const sizes=Array.isArray(item.sizes)?item.sizes:[];
- const colors=Array.isArray(item.colors)?item.colors:[];
-
- if(sizes.length){
-  sizes.forEach(value=>{
-   const option=document.createElement("option");
-   option.value=value;
-   option.textContent=value;
-   sizeSelect.appendChild(option);
-  });
-  sizeSelect.disabled=false;
- }else{
-  sizeMessage.textContent="Sizes not listed. Please contact MamaBella.";
- }
-
- if(colors.length){
-  colors.forEach(value=>{
-   const option=document.createElement("option");
-   option.value=value;
-   option.textContent=value;
-   colorSelect.appendChild(option);
-  });
-  colorSelect.disabled=false;
- }else{
-  colorMessage.textContent="Colors not listed. Please contact MamaBella.";
- }
+function apiHeaders(json=false){
+ const h={"apikey":SUPABASE_KEY};
+ if(json)h["Content-Type"]="application/json";
+ return h;
 }
-
-function chooseProduct(name){
- const select=document.getElementById("product");
- select.value=name;
- updateChoices(name);
- document.getElementById("order").scrollIntoView({behavior:"smooth"});
-}
-
-document.getElementById("product").addEventListener("change",function(){
- updateChoices(this.value);
-});
 
 async function loadLiveProducts(){
  const note=document.getElementById("catalogMessage");
  const grid=document.getElementById("productList");
  const select=document.getElementById("product");
 
+ note.textContent="Loading collection...";
+ grid.innerHTML="";
+
  try{
-  const response=await fetch(
-   SUPABASE_URL+"/rest/v1/products?select=name,price,description,image_url,sizes,colors&active=eq.true&order=created_at.desc",
-   {headers:{
-    "apikey":SUPABASE_KEY,
-    "Authorization":"Bearer "+SUPABASE_KEY
-   }}
-  );
+  const url=SUPABASE_URL+
+   "/rest/v1/products?select=name,price,description,image_url,sizes,colors&active=eq.true&order=created_at.desc";
 
-  if(!response.ok)throw new Error(await response.text());
+  const response=await fetch(url,{
+   method:"GET",
+   cache:"no-store",
+   headers:apiHeaders()
+  });
 
-  products=await response.json();
+  const body=await response.text();
 
-  if(!products.length){
-   note.textContent="No products available yet.";
+  if(!response.ok){
+   throw new Error("HTTP "+response.status+" - "+body);
+  }
+
+  products=JSON.parse(body);
+
+  if(!Array.isArray(products)||products.length===0){
+   note.textContent="No active products found.";
    return;
   }
 
-  grid.innerHTML="";
   select.innerHTML='<option value="">Choose Product</option>';
 
   products.forEach(item=>{
@@ -237,17 +188,17 @@ async function loadLiveProducts(){
 
    const sizeText=document.createElement("p");
    sizeText.className="sizes";
-   const availableSizes=Array.isArray(item.sizes)?item.sizes:[];
-   sizeText.textContent=availableSizes.length
-    ?"Available Sizes: "+availableSizes.join(", ")
-    :"Please contact us for sizes";
+   const sizes=Array.isArray(item.sizes)?item.sizes:[];
+   sizeText.textContent=sizes.length?
+    "Available Sizes: "+sizes.join(", "):
+    "Please contact us for sizes";
 
    const colorText=document.createElement("p");
    colorText.className="sizes";
-   const availableColors=Array.isArray(item.colors)?item.colors:[];
-   colorText.textContent=availableColors.length
-    ?"Available Colors: "+availableColors.join(", ")
-    :"Please contact us for colors";
+   const colors=Array.isArray(item.colors)?item.colors:[];
+   colorText.textContent=colors.length?
+    "Available Colors: "+colors.join(", "):
+    "Please contact us for colors";
 
    const btn=document.createElement("button");
    btn.textContent="ORDER NOW";
@@ -266,11 +217,54 @@ async function loadLiveProducts(){
 
  }catch(error){
   console.error(error);
-  note.textContent="Products could not load. Please refresh.";
+  note.textContent="Products could not load: "+error.message;
  }
 }
 
-loadLiveProducts();
+function updateChoices(name){
+ const item=products.find(p=>p.name===name);
+ const size=document.getElementById("size");
+ const color=document.getElementById("color");
+
+ size.innerHTML='<option value="">Choose Size</option>';
+ color.innerHTML='<option value="">Choose Color</option>';
+ size.disabled=true;
+ color.disabled=true;
+
+ document.getElementById("sizeMessage").textContent="";
+ document.getElementById("colorMessage").textContent="";
+
+ if(!item)return;
+
+ const sizes=Array.isArray(item.sizes)?item.sizes:[];
+ const colors=Array.isArray(item.colors)?item.colors:[];
+
+ sizes.forEach(v=>{
+  const o=document.createElement("option");
+  o.value=v;o.textContent=v;size.appendChild(o);
+ });
+
+ colors.forEach(v=>{
+  const o=document.createElement("option");
+  o.value=v;o.textContent=v;color.appendChild(o);
+ });
+
+ if(sizes.length)size.disabled=false;
+ else document.getElementById("sizeMessage").textContent="Sizes not listed. Contact MamaBella.";
+
+ if(colors.length)color.disabled=false;
+ else document.getElementById("colorMessage").textContent="Colors not listed. Contact MamaBella.";
+}
+
+function chooseProduct(name){
+ document.getElementById("product").value=name;
+ updateChoices(name);
+ document.getElementById("order").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("product").addEventListener("change",function(){
+ updateChoices(this.value);
+});
 
 document.getElementById("orderForm").addEventListener("submit",async function(e){
  e.preventDefault();
@@ -279,14 +273,14 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
  const status=document.getElementById("message");
 
  const order={
-  customer_name:document.getElementById("customerName").value.trim(),
-  phone:document.getElementById("phone").value.trim(),
-  product:document.getElementById("product").value,
-  size:document.getElementById("size").value,
-  color:document.getElementById("color").value,
-  quantity:Number(document.getElementById("quantity").value),
-  address:document.getElementById("address").value.trim(),
-  details:document.getElementById("details").value.trim()
+  customer_name:customerName.value.trim(),
+  phone:phone.value.trim(),
+  product:product.value,
+  size:size.value,
+  color:color.value,
+  quantity:Number(quantity.value),
+  address:address.value.trim(),
+  details:details.value.trim()
  };
 
  if(!order.size||!order.color){
@@ -299,18 +293,11 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
  status.textContent="Please wait...";
 
  try{
-  const orderDetails="Color: "+order.color+
-   (order.details?"\n"+order.details:"");
-
   const response=await fetch(
    SUPABASE_URL+"/rest/v1/rpc/place_customer_order",
    {
     method:"POST",
-    headers:{
-     "apikey":SUPABASE_KEY,
-     "Authorization":"Bearer "+SUPABASE_KEY,
-     "Content-Type":"application/json"
-    },
+    headers:apiHeaders(true),
     body:JSON.stringify({
      p_customer_name:order.customer_name,
      p_phone:order.phone,
@@ -318,20 +305,20 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
      p_size:order.size,
      p_quantity:order.quantity,
      p_address:order.address,
-     p_details:orderDetails
+     p_details:"Color: "+order.color+
+      (order.details?"\n"+order.details:"")
     })
    }
   );
 
-  if(!response.ok)throw new Error(await response.text());
+  const body=await response.text();
+  if(!response.ok)throw new Error(body);
 
-  const orderCode=await response.json();
-
-  if(typeof orderCode!=="string"||!orderCode){
+  const orderCode=JSON.parse(body);
+  if(typeof orderCode!=="string"||!orderCode)
    throw new Error("Order ID was not returned.");
-  }
 
-  status.textContent="Order saved! Your Order ID: "+orderCode+". Opening WhatsApp...";
+  status.textContent="Order saved! ID: "+orderCode+". Opening WhatsApp...";
 
   const message=
    "MAMABELLA CUSTOMER ORDER\n\n"+
@@ -346,12 +333,10 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
    "Details: "+order.details+"\n\n"+
    "Track Order: "+location.origin+location.pathname+"#track";
 
-  window.location.href=
-   "https://wa.me/9779823221430?text="+encodeURIComponent(message);
+  window.location.href="https://wa.me/9779823221430?text="+encodeURIComponent(message);
 
  }catch(error){
-  console.error(error);
-  status.textContent="Order could not be saved. "+error.message;
+  status.textContent="Order error: "+error.message;
   button.disabled=false;
   button.textContent="SEND ORDER ON WHATSAPP";
  }
@@ -359,11 +344,11 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
 
 async function trackOrder(){
  const id=document.getElementById("trackId").value.trim();
- const phone=document.getElementById("trackPhone").value.trim();
+ const phoneNumber=document.getElementById("trackPhone").value.trim();
  const result=document.getElementById("trackResult");
  const button=document.getElementById("trackButton");
 
- if(!id||!phone){
+ if(!id||!phoneNumber){
   result.textContent="Enter Order ID and Phone Number.";
   return;
  }
@@ -376,21 +361,18 @@ async function trackOrder(){
    SUPABASE_URL+"/rest/v1/rpc/track_customer_order",
    {
     method:"POST",
-    headers:{
-     "apikey":SUPABASE_KEY,
-     "Authorization":"Bearer "+SUPABASE_KEY,
-     "Content-Type":"application/json"
-    },
+    headers:apiHeaders(true),
     body:JSON.stringify({
      p_order_id:id,
-     p_phone:phone
+     p_phone:phoneNumber
     })
    }
   );
 
-  if(!response.ok)throw new Error(await response.text());
+  const body=await response.text();
+  if(!response.ok)throw new Error(body);
 
-  const data=await response.json();
+  const data=JSON.parse(body);
 
   if(!data){
    result.textContent="Order not found. Check ID and phone number.";
@@ -415,11 +397,13 @@ async function trackOrder(){
   });
 
  }catch(error){
-  result.textContent="Error: "+error.message;
+  result.textContent="Tracking error: "+error.message;
  }finally{
   button.disabled=false;
  }
 }
+
+loadLiveProducts();
 </script>
 </body>
 </html>
