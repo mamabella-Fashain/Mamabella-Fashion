@@ -75,17 +75,24 @@ jobs:
           SUPABASE_KEY: sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick
+          sudo apt-get install -y imagemagick jq
+
           SETTINGS=$(curl -fsS \
             -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
             "$SUPABASE_URL/rest/v1/site_settings?select=logo_url&id=eq.1")
+
           LOGO_URL=$(echo "$SETTINGS" | jq -r '.[0].logo_url // empty')
+
           if [ -z "$LOGO_URL" ] || [ "$LOGO_URL" = "null" ]; then
             echo "MamaBella logo URL not found."
             exit 1
           fi
+
           mkdir -p app/assets
-          curl -fL "$LOGO_URL" -o /tmp/mamabella-logo
+
+          curl -fL --retry 3 --retry-delay 2 "$LOGO_URL" -o /tmp/mamabella-logo
+
           convert /tmp/mamabella-logo \
             -auto-orient \
             -resize 760x760 \
@@ -93,6 +100,8 @@ jobs:
             -background "#faf9f6" \
             -extent 1024x1024 \
             app/assets/icon.png
+
+          test -s app/assets/icon.png
 
       - name: Generate Android App Icons
         run: |
