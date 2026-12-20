@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -54,37 +53,8 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 
 <section class="section" id="shop">
 <h2>Our Collection</h2>
-<div class="products">
-
-<div class="product">
-<img src="https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=80" alt="Blue Jeans">
-<h3>Classic Blue Jeans</h3>
-<p class="price">NPR 1,450</p>
-<button onclick="chooseProduct('Classic Blue Jeans')">ORDER NOW</button>
-</div>
-
-<div class="product">
-<img src="https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=80" alt="Shirt">
-<h3>Premium Shirt</h3>
-<p class="price">NPR 1,200</p>
-<button onclick="chooseProduct('Premium Shirt')">ORDER NOW</button>
-</div>
-
-<div class="product">
-<img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=80" alt="T-Shirt">
-<h3>Essential T-Shirt</h3>
-<p class="price">NPR 750</p>
-<button onclick="chooseProduct('Essential T-Shirt')">ORDER NOW</button>
-</div>
-
-<div class="product">
-<img src="https://images.unsplash.com/photo-1511196044526-5cb3bcb7071b?auto=format&fit=crop&w=700&q=80" alt="Denim">
-<h3>Premium Denim</h3>
-<p class="price">NPR 1,850</p>
-<button onclick="chooseProduct('Premium Denim')">ORDER NOW</button>
-</div>
-
-</div>
+<p id="catalogMessage" style="text-align:center">Loading collection...</p>
+<div class="products" id="productList"></div>
 </section>
 
 <section class="section" id="order">
@@ -101,10 +71,6 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <label>Product</label>
 <select id="product" required>
 <option value="">Choose Product</option>
-<option>Classic Blue Jeans</option>
-<option>Premium Shirt</option>
-<option>Essential T-Shirt</option>
-<option>Premium Denim</option>
 </select>
 
 <label>Size</label>
@@ -138,14 +104,10 @@ Order is confirmed only after MamaBella contacts you.
 <section class="section" id="track">
 <h2>Track Your Order</h2>
 <div class="order">
-<p>Enter your Order ID and Phone Number.</p>
-
 <label>Order ID</label>
-<input id="trackId" placeholder="Example: MB-2026-ABCDE">
-
+<input id="trackId" placeholder="MB-2026-ABCDE">
 <label>Phone Number</label>
-<input id="trackPhone" type="tel" placeholder="Enter Phone Number">
-
+<input id="trackPhone" type="tel">
 <button id="trackButton" onclick="trackOrder()">CHECK ORDER STATUS</button>
 <div id="trackResult"></div>
 </div>
@@ -160,16 +122,81 @@ Order is confirmed only after MamaBella contacts you.
 </footer>
 
 <script>
-const SUPABASE_URL =
-"https://egjmrblirkitglejjduh.supabase.co";
-
-const SUPABASE_KEY =
-"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnam1yYmxpcmtpdGdsZWpqZHVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NTY3NDYsImV4cCI6MjExMzMzMjc0Nn0.LFfAXatcclLpFQyu0wQ7sVj7UST4kcDoZJvbVXbuKuk";
+const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnam1yYmxpcmtpdGdsZWpqZHVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NTY3NDYsImV4cCI6MjExMzMzMjc0Nn0.LFfAXatcclLpFQyu0wQ7sVj7UST4kcDoZJvbVXbuKuk";
 
 function chooseProduct(name){
  document.getElementById("product").value=name;
  document.getElementById("order").scrollIntoView({behavior:"smooth"});
 }
+
+async function loadLiveProducts(){
+ const note=document.getElementById("catalogMessage");
+ const grid=document.getElementById("productList");
+ const select=document.getElementById("product");
+
+ try{
+  const response=await fetch(
+   SUPABASE_URL+"/rest/v1/products?select=name,price,description,image_url&active=eq.true&order=created_at.desc",
+   {headers:{
+    "apikey":SUPABASE_KEY,
+    "Authorization":"Bearer "+SUPABASE_KEY
+   }}
+  );
+
+  if(!response.ok)throw new Error(await response.text());
+
+  const items=await response.json();
+
+  if(!items.length){
+   note.textContent="No products available yet.";
+   return;
+  }
+
+  grid.innerHTML="";
+  select.innerHTML='<option value="">Choose Product</option>';
+
+  items.forEach(item=>{
+   const card=document.createElement("div");
+   card.className="product";
+
+   const img=document.createElement("img");
+   img.src=item.image_url||"";
+   img.alt=item.name||"Product";
+   img.loading="lazy";
+
+   const title=document.createElement("h3");
+   title.textContent=item.name;
+
+   const price=document.createElement("p");
+   price.className="price";
+   price.textContent="NPR "+Number(item.price).toLocaleString("en-IN");
+
+   const desc=document.createElement("p");
+   desc.textContent=item.description||"";
+
+   const btn=document.createElement("button");
+   btn.textContent="ORDER NOW";
+   btn.onclick=()=>chooseProduct(item.name);
+
+   card.append(img,title,price,desc,btn);
+   grid.appendChild(card);
+
+   const option=document.createElement("option");
+   option.value=item.name;
+   option.textContent=item.name;
+   select.appendChild(option);
+  });
+
+  note.textContent="Fresh collection from MamaBella";
+
+ }catch(error){
+  console.error(error);
+  note.textContent="Products could not load. Please refresh.";
+ }
+}
+
+loadLiveProducts();
 
 document.getElementById("orderForm").addEventListener("submit",async function(e){
  e.preventDefault();
@@ -213,14 +240,12 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
    }
   );
 
-  if(!response.ok){
-   throw new Error(await response.text());
-  }
+  if(!response.ok)throw new Error(await response.text());
 
   const orderCode=await response.json();
 
-  if(typeof orderCode!=="string" || !orderCode){
-   throw new Error("Order ID was not returned by database.");
+  if(typeof orderCode!=="string"||!orderCode){
+   throw new Error("Order ID was not returned.");
   }
 
   status.textContent="Order saved! Your Order ID: "+orderCode+". Opening WhatsApp...";
@@ -242,7 +267,7 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
 
  }catch(error){
   console.error(error);
-  status.textContent="Order could not be saved. Please try again. "+error.message;
+  status.textContent="Order could not be saved. "+error.message;
   button.disabled=false;
   button.textContent="SEND ORDER ON WHATSAPP";
  }
@@ -254,7 +279,7 @@ async function trackOrder(){
  const result=document.getElementById("trackResult");
  const button=document.getElementById("trackButton");
 
- if(!id || !phone){
+ if(!id||!phone){
   result.textContent="Enter Order ID and Phone Number.";
   return;
  }
@@ -279,7 +304,7 @@ async function trackOrder(){
    }
   );
 
-  if(!response.ok) throw new Error(await response.text());
+  if(!response.ok)throw new Error(await response.text());
 
   const data=await response.json();
 
@@ -289,7 +314,6 @@ async function trackOrder(){
   }
 
   result.textContent="";
-
   const heading=document.createElement("h3");
   heading.textContent="Your Order Details";
   result.appendChild(heading);
@@ -300,7 +324,7 @@ async function trackOrder(){
    "Size: "+(data.size||""),
    "Quantity: "+(data.quantity||""),
    "Order Status: "+(data.status||"New")
-  ].forEach(function(value){
+  ].forEach(value=>{
    const p=document.createElement("p");
    p.textContent=value;
    result.appendChild(p);
@@ -313,6 +337,5 @@ async function trackOrder(){
  }
 }
 </script>
-
 </body>
 </html>
