@@ -1,22 +1,27 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MamaBella Admin Dashboard</title>
+<title>MamaBella Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:15px;background:#101010;color:white;font-family:Arial}
 .wrap{max-width:900px;margin:auto}
-h1{color:#d6b45b;text-align:center}
+h1,h2{color:#d6b45b}
+h1{text-align:center}
 .card,.order{background:#202020;padding:16px;border-radius:12px;margin:15px 0}
-input,button,select{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;font-size:16px}
+input,textarea,button,select{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;font-size:16px}
+input,textarea,select{background:white;color:#111}
 button{background:#d6b45b;color:#111;font-weight:bold}
 .whatsapp{background:#25D366;color:white}
+.danger{background:#b83232;color:white}
 .hidden{display:none}
 .small{color:#ccc;font-size:13px}
+.product{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}
+.product img{width:80px;height:80px;object-fit:cover;border-radius:8px}
+.product-info{flex:1}
 </style>
 </head>
 <body>
@@ -31,47 +36,153 @@ button{background:#d6b45b;color:#111;font-weight:bold}
 <p id="loginMsg"></p>
 </div>
 
-<div class="card hidden" id="dashboard">
-<h2>Orders Dashboard</h2>
-<button onclick="loadOrders()">Refresh Orders</button>
-<button onclick="logoutAdmin()">Logout</button>
+<div id="dashboard" class="hidden">
+
+<div class="card">
+<h2>ADD NEW PRODUCT</h2>
+<input id="productName" placeholder="Product Name">
+<input id="productPrice" type="number" min="0" placeholder="Price NPR">
+<textarea id="productDescription" placeholder="Product Description"></textarea>
+<label>Choose Product Photo</label>
+<input id="productPhoto" type="file" accept="image/*">
+<button id="saveBtn" onclick="addProduct()">ADD PRODUCT</button>
+<p id="productMsg"></p>
+
+<h2>MY PRODUCTS</h2>
+<button onclick="loadProducts()">REFRESH PRODUCTS</button>
+<div id="products">Loading...</div>
+</div>
+
+<div class="card">
+<h2>ORDERS DASHBOARD</h2>
+<button onclick="loadOrders()">REFRESH ORDERS</button>
+<button onclick="logoutAdmin()">LOGOUT</button>
 <p id="message"></p>
-<p class="small">Status बदलने के बाद WhatsApp बटन दबाएँ।</p>
 <div id="orders">Loading...</div>
+</div>
+
 </div>
 </div>
 
 <script>
 const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
-
+const ADMIN_EMAIL="mamabella2026@outlook.com";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentOrders=[];
 
 async function loginAdmin(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
  const msg=document.getElementById("loginMsg");
-
- msg.textContent="Checking login...";
-
- const {data,error}=await db.auth.signInWithPassword({email,password});
-
- if(error){
-  msg.textContent="Login failed: "+error.message;
-  return;
- }
-
- if(!data.user.email ||
- data.user.email.toLowerCase()!=="mamabella2026@outlook.com"){
+ msg.textContent="Checking...";
+ const {data,error}=await db.auth.signInWithPassword({
+  email:document.getElementById("email").value.trim(),
+  password:document.getElementById("password").value
+ });
+ if(error){msg.textContent=error.message;return;}
+ if(data.user.email.toLowerCase()!==ADMIN_EMAIL){
   await db.auth.signOut();
-  msg.textContent="Not authorized.";
+  msg.textContent="Not authorized";
   return;
  }
-
  document.getElementById("login").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
+ loadProducts();
  loadOrders();
+}
+
+async function addProduct(){
+ const name=document.getElementById("productName").value.trim();
+ const price=document.getElementById("productPrice").value;
+ const description=document.getElementById("productDescription").value.trim();
+ const file=document.getElementById("productPhoto").files[0];
+ const msg=document.getElementById("productMsg");
+ const btn=document.getElementById("saveBtn");
+
+ if(!name||price===""){msg.textContent="Name aur price भरें";return;}
+ if(!file){msg.textContent="Photo चुनें";return;}
+ if(!file.type.startsWith("image/")){msg.textContent="Image file चुनें";return;}
+
+ btn.disabled=true;
+ msg.textContent="Uploading photo...";
+
+ try{
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path=Date.now()+"_"+safe;
+
+  const {error:upError}=await db.storage
+   .from("product-images")
+   .upload(path,file,{contentType:file.type});
+
+  if(upError)throw upError;
+
+  const {data:url}=db.storage
+   .from("product-images")
+   .getPublicUrl(path);
+
+  const {error:dbError}=await db.from("products").insert({
+   name:name,
+   price:Number(price),
+   description:description,
+   image_url:url.publicUrl,
+   active:true
+  });
+
+  if(dbError)throw dbError;
+
+  msg.textContent="Product successfully added!";
+  document.getElementById("productName").value="";
+  document.getElementById("productPrice").value="";
+  document.getElementById("productDescription").value="";
+  document.getElementById("productPhoto").value="";
+  await loadProducts();
+
+ }catch(e){
+  msg.textContent="Error: "+e.message;
+ }
+ btn.disabled=false;
+}
+
+async function loadProducts(){
+ const box=document.getElementById("products");
+ box.textContent="Loading...";
+ const {data,error}=await db.from("products")
+  .select("*").order("created_at",{ascending:false});
+
+ if(error){box.textContent=error.message;return;}
+ if(!data.length){box.textContent="No products yet";return;}
+
+ box.innerHTML="";
+ data.forEach(p=>{
+  const row=document.createElement("div");
+  row.className="product";
+
+  const img=document.createElement("img");
+  img.src=p.image_url||"";
+  img.alt=p.name;
+
+  const info=document.createElement("div");
+  info.className="product-info";
+  const name=document.createElement("strong");
+  name.textContent=p.name;
+  const price=document.createElement("p");
+  price.textContent="NPR "+p.price;
+  info.append(name,price);
+
+  const del=document.createElement("button");
+  del.className="danger";
+  del.textContent="DELETE";
+  del.onclick=()=>deleteProduct(p.id);
+
+  row.append(img,info,del);
+  box.appendChild(row);
+ });
+}
+
+async function deleteProduct(id){
+ if(!confirm("Delete this product?"))return;
+ const {error}=await db.from("products").delete().eq("id",id);
+ if(error){alert(error.message);return;}
+ loadProducts();
 }
 
 async function loadOrders(){
@@ -79,32 +190,22 @@ async function loadOrders(){
  box.textContent="Loading orders...";
 
  const {data,error}=await db.from("customer_orders")
- .select("*")
- .order("created_at",{ascending:false});
+  .select("*").order("created_at",{ascending:false});
 
- if(error){
-  box.textContent="Error: "+error.message;
-  return;
- }
-
+ if(error){box.textContent=error.message;return;}
  currentOrders=data||[];
-
- if(!currentOrders.length){
-  box.textContent="No orders yet.";
-  return;
- }
+ if(!currentOrders.length){box.textContent="No orders yet";return;}
 
  box.innerHTML="";
-
  currentOrders.forEach(o=>{
   const div=document.createElement("div");
   div.className="order";
 
   const title=document.createElement("h3");
-  title.textContent=o.product+" — "+o.status;
+  title.textContent=(o.product||"Order")+" - "+o.status;
   div.appendChild(title);
 
-  const details=[
+  [
    "Order Code: "+(o.order_code||"-"),
    "Customer: "+(o.customer_name||"-"),
    "Phone: "+(o.phone||"-"),
@@ -114,104 +215,65 @@ async function loadOrders(){
    "Address: "+(o.address||"-"),
    "Details: "+(o.details||"-"),
    "Date: "+(o.created_at?new Date(o.created_at).toLocaleString():"-")
-  ];
-
-  details.forEach(t=>{
+  ].forEach(t=>{
    const p=document.createElement("p");
    p.textContent=t;
    div.appendChild(p);
   });
 
   const select=document.createElement("select");
-
   ["New","Confirmed","Processing","Shipped","Delivered","Cancelled"]
-  .forEach(s=>{
-   const option=document.createElement("option");
-   option.value=s;
-   option.textContent=s;
-   if(s===o.status)option.selected=true;
-   select.appendChild(option);
-  });
+   .forEach(s=>{
+    const op=document.createElement("option");
+    op.value=s;
+    op.textContent=s;
+    if(s===o.status)op.selected=true;
+    select.appendChild(op);
+   });
 
   select.onchange=()=>updateStatus(o.id,select.value);
   div.appendChild(select);
 
-  const send=document.createElement("button");
-  send.className="whatsapp";
-  send.textContent="Send "+(o.status||"")+" WhatsApp to Customer";
-  send.onclick=()=>sendWhatsApp(o.id);
-  div.appendChild(send);
+  const wa=document.createElement("button");
+  wa.className="whatsapp";
+  wa.textContent="Send WhatsApp to Customer";
+  wa.onclick=()=>sendWhatsApp(o.id);
+  div.appendChild(wa);
 
   box.appendChild(div);
  });
 }
 
 async function updateStatus(id,status){
- const msg=document.getElementById("message");
- msg.textContent="Updating order...";
-
  const {error}=await db.from("customer_orders")
- .update({status:status})
- .eq("id",id);
-
- if(error){
-  msg.textContent="Update failed: "+error.message;
-  return;
- }
-
- msg.textContent="Status updated to "+status+". Now press WhatsApp.";
+  .update({status:status}).eq("id",id);
+ if(error){alert(error.message);return;}
+ document.getElementById("message").textContent="Status updated. Send WhatsApp.";
  await loadOrders();
 }
 
 function sendWhatsApp(id){
  const o=currentOrders.find(x=>String(x.id)===String(id));
-
- if(!o){
-  alert("Order not found. Refresh orders.");
-  return;
- }
-
- const code=o.order_code||"";
- const trackingLink="https://mamabella-fashain.github.io/Mamabella-Fashion/";
+ if(!o)return;
 
  const messages={
-  Confirmed:
-  "Namaste "+o.customer_name+"! Your MamaBella order is CONFIRMED.\nOrder Code: "+code+"\nProduct: "+o.product+"\nSize: "+o.size+"\nQuantity: "+o.quantity+"\nTrack your order: "+trackingLink+"\nThank you for shopping with MamaBella!",
-
-  Processing:
-  "Namaste "+o.customer_name+"! Your MamaBella order is now PROCESSING.\nOrder Code: "+code+"\nProduct: "+o.product+"\nSize: "+o.size+"\nQuantity: "+o.quantity+"\nWe are preparing your order. Thank you!",
-
-  Shipped:
-  "Namaste "+o.customer_name+"! Your MamaBella order has been SHIPPED.\nOrder Code: "+code+"\nProduct: "+o.product+"\nSize: "+o.size+"\nQuantity: "+o.quantity+"\nTrack your order: "+trackingLink+"\nThank you!",
-
-  Delivered:
-  "Namaste "+o.customer_name+"! Your MamaBella order has been DELIVERED.\nOrder Code: "+code+"\nProduct: "+o.product+"\nWe hope you enjoy your purchase. Thank you for choosing MamaBella!",
-
-  Cancelled:
-  "Namaste "+o.customer_name+". Your MamaBella order has been CANCELLED.\nOrder Code: "+code+"\nProduct: "+o.product+"\nPlease contact MamaBella if you have any questions. Thank you."
+ Confirmed:"Namaste "+o.customer_name+"! Your MamaBella order is CONFIRMED.\\nOrder Code: "+o.order_code+"\\nProduct: "+o.product+"\\nTrack: https://mamabella-fashain.github.io/Mamabella-Fashion/",
+ Processing:"Namaste "+o.customer_name+"! Your order is PROCESSING. Order Code: "+o.order_code,
+ Shipped:"Namaste "+o.customer_name+"! Your order has been SHIPPED. Order Code: "+o.order_code,
+ Delivered:"Namaste "+o.customer_name+"! Your order has been DELIVERED. Order Code: "+o.order_code,
+ Cancelled:"Namaste "+o.customer_name+"! Your order has been CANCELLED. Order Code: "+o.order_code
  };
 
  const message=messages[o.status];
+ if(!message){alert("Change order status first");return;}
 
- if(!message){
-  alert("Please change the order status first.");
-  return;
- }
-
- let phone=String(o.phone||"").replace(/\D/g,"");
-
+ let phone=String(o.phone||"").replace(/\\D/g,"");
  if(phone.startsWith("00"))phone=phone.slice(2);
  if(phone.startsWith("0"))phone=phone.slice(1);
  if(phone.length===10)phone="977"+phone;
+ if(!phone){alert("Phone missing");return;}
 
- if(!phone){
-  alert("Customer phone number is missing.");
-  return;
- }
-
- const url="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
-
- window.location.href=url;
+ window.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
 }
 
 async function logoutAdmin(){
