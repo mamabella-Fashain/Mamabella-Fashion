@@ -3,66 +3,182 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111111">
 <title>MamaBella | Premium Clothing</title>
+
 <style>
-body{margin:0;font-family:Arial;background:#f8f7f3;color:#171717}
-header{background:#111;color:#c9a45c;padding:22px;text-align:center}
-h1{margin:0;font-size:30px}
-.hero{background:#222;color:white;text-align:center;padding:65px 15px}
-.hero h2{font-size:38px;color:#c9a45c}
-main{padding:20px}
-.products{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
-.product{background:white;padding:12px;border-radius:8px}
-.product img{width:100%;height:160px;object-fit:cover}
-.price{color:#99712e;font-weight:bold}
-a{display:block;background:#111;color:white;padding:12px;text-align:center;text-decoration:none}
-footer{background:#111;color:white;text-align:center;padding:25px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f7f6f2;color:#171717}
+header{background:#111;color:#d8b45a;text-align:center;padding:25px 12px}
+header h1{font-size:34px;letter-spacing:3px;margin:0}
+header p{color:white;margin:8px 0 0}
+nav{background:#222;text-align:center;padding:13px}
+nav a{color:white;text-decoration:none;margin:0 12px;font-size:14px}
+.hero{text-align:center;padding:45px 15px;background:#e9e3d6}
+.hero h2{font-size:30px;margin:0 0 12px}
+.hero p{color:#444}
+.section{padding:30px 15px;max-width:1050px;margin:auto}
+.section h2{text-align:center;margin-bottom:25px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.product{background:white;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px #0001;text-align:center;padding-bottom:18px}
+.product img{width:100%;height:230px;object-fit:cover}
+.product h3{margin:14px 5px 7px}
+.price{font-weight:bold;color:#9a7626;font-size:18px}
+button{background:#b18b36;color:white;border:0;padding:12px 20px;border-radius:5px;font-weight:bold;cursor:pointer}
+button:hover{background:#8b6924}
+.order{background:white;border-radius:10px;padding:22px;max-width:600px;margin:auto;box-shadow:0 2px 12px #0001}
+input,select,textarea{width:100%;padding:13px;margin:7px 0 15px;border:1px solid #ccc;border-radius:5px;font-size:15px}
+label{font-weight:bold}
+.order button{width:100%;font-size:16px}
+footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35px}
+footer span{color:#d8b45a}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>MAMABELLA</h1>
-<p>PREMIUM CLOTHING | GOLBAZAR, NEPAL</p>
+<p>Premium Jeans, Shirts & T-Shirts</p>
 </header>
-<section class="hero">
-<h2>Find Your Style.</h2>
-<p>Premium Jeans, Shirts and T-Shirts for Men.</p>
-<p>Style • Quality • Comfort</p>
+
+<nav>
+<a href="#home">Home</a>
+<a href="#shop">Shop</a>
+<a href="#order">Order</a>
+<a href="#contact">Contact</a>
+</nav>
+
+<section class="hero" id="home">
+<h2>Style That Defines You</h2>
+<p>Premium Clothing for Men | Quality | Comfort | Style</p>
+<a href="#shop"><button>EXPLORE COLLECTION</button></a>
 </section>
-<main>
+
+<section class="section" id="shop">
 <h2>Our Collection</h2>
+
 <div class="products">
+
 <div class="product">
-<img src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=500" alt="Jeans">
+<img src="https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=80" alt="Classic Blue Jeans">
 <h3>Classic Blue Jeans</h3>
 <p class="price">NPR 1,450</p>
-<a href="https://wa.me/9779823221430">ORDER NOW</a>
+<button onclick="chooseProduct('Classic Blue Jeans')">ORDER NOW</button>
 </div>
+
 <div class="product">
-<img src="https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=500" alt="Shirt">
+<img src="https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=80" alt="Premium Shirt">
 <h3>Premium Shirt</h3>
 <p class="price">NPR 1,200</p>
-<a href="https://wa.me/9779823221430">ORDER NOW</a>
+<button onclick="chooseProduct('Premium Shirt')">ORDER NOW</button>
 </div>
+
 <div class="product">
-<img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=500" alt="T-shirt">
+<img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=80" alt="Essential T-Shirt">
 <h3>Essential T-Shirt</h3>
 <p class="price">NPR 750</p>
-<a href="https://wa.me/9779823221430">ORDER NOW</a>
+<button onclick="chooseProduct('Essential T-Shirt')">ORDER NOW</button>
 </div>
+
 <div class="product">
-<img src="https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=500" alt="Denim">
+<img src="https://images.unsplash.com/photo-1511196044526-5cb3bcb7071b?auto=format&fit=crop&w=700&q=80" alt="Premium Denim">
 <h3>Premium Denim</h3>
 <p class="price">NPR 1,850</p>
-<a href="https://wa.me/9779823221430">ORDER NOW</a>
+<button onclick="chooseProduct('Premium Denim')">ORDER NOW</button>
 </div>
+
 </div>
-</main>
-<footer>
-<h2>MAMABELLA</h2>
+</section>
+
+<section class="section" id="order">
+<h2>Customer Order Form</h2>
+
+<div class="order">
+<form id="orderForm">
+
+<label>Customer Name</label>
+<input id="customerName" type="text" placeholder="Enter your name" required>
+
+<label>Phone Number</label>
+<input id="phone" type="tel" placeholder="Enter phone number" required>
+
+<label>Select Product</label>
+<select id="product" required>
+<option value="">Choose Product</option>
+<option>Classic Blue Jeans</option>
+<option>Premium Shirt</option>
+<option>Essential T-Shirt</option>
+<option>Premium Denim</option>
+</select>
+
+<label>Size</label>
+<select id="size" required>
+<option value="">Choose Size</option>
+<option>28</option><option>30</option><option>32</option>
+<option>34</option><option>36</option>
+<option>S</option><option>M</option><option>L</option>
+<option>XL</option><option>XXL</option>
+</select>
+
+<label>Quantity</label>
+<input id="quantity" type="number" min="1" value="1" required>
+
+<label>Delivery Address</label>
+<textarea id="address" rows="3" placeholder="Enter your full address" required></textarea>
+
+<label>Extra Details (Optional)</label>
+<textarea id="details" rows="2" placeholder="Any other information"></textarea>
+
+<button type="submit">SEND ORDER ON WHATSAPP</button>
+
+<p style="font-size:12px;color:#666;text-align:center">
+Your order is not confirmed until MamaBella contacts you and confirms it.
+</p>
+
+</form>
+</div>
+</section>
+
+<footer id="contact">
+<h2><span>MAMABELLA</span></h2>
+<p>Premium Clothing for Men</p>
 <p>Golbazar, Siraha, Nepal</p>
-<p>WhatsApp: +9779823221430</p>
+<p>WhatsApp: +977 9823221430</p>
+<p>© 2026 MamaBella. All Rights Reserved.</p>
 </footer>
+
+<script>
+function chooseProduct(name){
+document.getElementById("product").value=name;
+document.getElementById("order").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("orderForm").addEventListener("submit",function(e){
+e.preventDefault();
+
+const name=document.getElementById("customerName").value.trim();
+const phone=document.getElementById("phone").value.trim();
+const product=document.getElementById("product").value;
+const size=document.getElementById("size").value;
+const quantity=document.getElementById("quantity").value;
+const address=document.getElementById("address").value.trim();
+const details=document.getElementById("details").value.trim();
+
+const message=
+"MAMABELLA CUSTOMER ORDER%0A%0A"+
+"Name: "+encodeURIComponent(name)+"%0A"+
+"Phone: "+encodeURIComponent(phone)+"%0A"+
+"Product: "+encodeURIComponent(product)+"%0A"+
+"Size: "+encodeURIComponent(size)+"%0A"+
+"Quantity: "+encodeURIComponent(quantity)+"%0A"+
+"Address: "+encodeURIComponent(address)+"%0A"+
+"Extra Details: "+encodeURIComponent(details);
+
+window.location.href="https://wa.me/9779823221430?text="+message;
+});
+</script>
+
 </body>
 </html>
