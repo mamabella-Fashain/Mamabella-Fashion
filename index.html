@@ -1,111 +1,136 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111111">
-  <meta name="description" content="MamaBella premium clothing collection">
-  <link rel="manifest" href="manifest.json">
-  <title>MamaBella | Premium Clothing</title>
-  <style>
-    :root{--black:#111;--gold:#c9a45c;--cream:#f7f4ed;--muted:#777}
-    *{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#171717;font-family:Arial, sans-serif}
-    header{background:var(--black);color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2}
-    .brand{font-size:25px;font-weight:800;letter-spacing:2px;color:var(--gold)}.tag{font-size:10px;letter-spacing:2px;color:#ddd;margin-top:4px}
-    button{cursor:pointer;border:0;border-radius:5px;padding:11px 15px;font-weight:700}
-    .cartbtn,.goldbtn{background:var(--gold);color:#171717}.hero{background:linear-gradient(120deg,#151515,#393126);color:white;padding:55px 7%;min-height:260px}
-    .hero h1{font-size:clamp(32px,7vw,58px);margin:0 0 10px}.hero p{color:#ddd;max-width:440px;line-height:1.5}
-    .eyebrow{color:var(--gold);letter-spacing:3px;font-size:11px;font-weight:bold}
-    main{max-width:1100px;margin:auto;padding:30px 5%}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 22px}
-    .filter{background:#eee}.filter.active{background:#171717;color:white}
-    .products{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px}
-    .product{background:white;border:1px solid #eee;border-radius:9px;overflow:hidden}
-    .product img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#eee}.info{padding:12px}
-    .info h3{font-size:15px;margin:0 0 6px}.price{font-weight:bold;color:#8a672b;margin-bottom:10px}
-    .add{width:100%;background:#171717;color:white}.sectiontitle{font-size:24px;margin:0}
-    .note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:25px}
-    .cartpanel{position:fixed;inset:0;background:#0008;display:none;z-index:5;justify-content:flex-end}
-    .cartpanel.open{display:flex}.cart{background:white;width:min(420px,92vw);height:100%;padding:22px;overflow:auto}
-    .carthead{display:flex;justify-content:space-between;align-items:center}.cartline{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:13px 0;font-size:14px}
-    .empty{color:#777;padding:25px 0}.total{font-size:18px;font-weight:bold;margin:20px 0}
-    footer{text-align:center;background:#111;color:#ddd;padding:25px;font-size:12px;margin-top:35px}
-    footer a{color:var(--gold);text-decoration:none}
-    .wa-float{position:fixed;right:18px;bottom:18px;background:#25d366;color:#fff;text-decoration:none;padding:12px 16px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:4}
-    @media(min-width:700px){.hero{padding-top:75px;padding-bottom:75px}.products{grid-template-columns:repeat(4,1fr)}}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MamaBella | Premium Clothing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f8f7f3;color:#171717}
+header{background:#111;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:27px;color:#c9a45c;font-weight:bold;letter-spacing:2px}
+.hero{background:linear-gradient(120deg,#111,#453923);color:white;padding:65px 22px}
+.hero h1{font-size:42px;margin:12px 0}
+.gold{background:#c9a45c;border:0;padding:13px 20px;font-weight:bold;border-radius:5px}
+main{padding:25px 16px;max-width:1100px;margin:auto}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.filters button{padding:11px 16px;border:0;background:#ddd;border-radius:5px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px}
+.product{background:white;border-radius:9px;overflow:hidden;border:1px solid #eee}
+.product img{width:100%;aspect-ratio:1;object-fit:cover}
+.info{padding:12px}
+.price{color:#99712e;font-weight:bold;margin:9px 0}
+.order{display:block;background:#111;color:white;text-decoration:none;text-align:center;padding:11px;border-radius:5px;font-size:13px}
+footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35px}
+footer a{color:#c9a45c}
+</style>
 </head>
 <body>
+
 <header>
-  <div><div class="brand">MAMABELLA</div><div class="tag">PREMIUM CLOTHING</div></div>
-  <button class="cartbtn" id="openCart">Cart (<span id="count">0</span>)</button>
-</header>
-<section class="hero">
-  <div class="eyebrow">NEW COLLECTION</div>
-  <h1>Find Your Style.</h1>
-  <p>Everyday essentials and timeless looks. Explore MamaBella jeans, shirts and T-shirts.</p>
-  <button class="goldbtn" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop Collection</button>
-</section>
-<main id="shop">
-  <h2 class="sectiontitle">Our Collection</h2>
-  <div class="toolbar">
-    <button class="filter active" data-filter="All">All</button>
-    <button class="filter" data-filter="Jeans">Jeans</button>
-    <button class="filter" data-filter="Shirts">Shirts</button>
-    <button class="filter" data-filter="T-Shirts">T-Shirts</button>
-  </div>
-  <section class="products" id="products"></section>
-  <p class="note">Starter preview: sample products and prices are placeholders. Admin login, customer accounts, live inventory and saved orders will be connected in the next stage using a secure backend.</p>
-</main>
-<div class="cartpanel" id="cartPanel">
-  <aside class="cart">
-    <div class="carthead"><h2>Your Cart</h2><button id="closeCart">✕</button></div>
-    <div id="cartItems"></div><div class="total" id="total">Total: NPR 0</div>
-    <button class="goldbtn" style="width:100%" id="checkout">Continue on WhatsApp</button>
-    <p class="note">Clicking Continue opens WhatsApp (+9779823221430) with your cart summary so you can confirm your order directly.</p>
-  </aside>
+<div>
+<div class="logo">MAMABELLA</div>
+<small>PREMIUM CLOTHING</small>
 </div>
-<a class="wa-float" href="https://wa.me/9779823221430" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-<footer>© <span id="year"></span> MamaBella · Golbazar, Siraha, Nepal · WhatsApp: <a href="https://wa.me/9779823221430">+9779823221430</a></footer>
+<div>Golbazar, Nepal</div>
+</header>
+
+<section class="hero">
+<p style="color:#c9a45c;letter-spacing:3px">NEW COLLECTION</p>
+<h1>Find Your Style.</h1>
+<p>Premium Jeans, Shirts and T-Shirts for Men.</p>
+<p>Made with Style, Quality and Comfort.</p>
+<button class="gold" onclick="document.getElementById('shop').scrollIntoView()">SHOP NOW</button>
+</section>
+
+<main id="shop">
+<h2>Our Collection</h2>
+
+<div class="filters">
+<button onclick="filter('all')">All</button>
+<button onclick="filter('jeans')">Jeans</button>
+<button onclick="filter('shirts')">Shirts</button>
+<button onclick="filter('tshirts')">T-Shirts</button>
+</div>
+
+<div class="products">
+
+<div class="product" data-category="jeans">
+<img src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=600" alt="Blue Jeans">
+<div class="info">
+<h3>Classic Blue Jeans</h3>
+<div class="price">NPR 1,450</div>
+<a class="order" href="https://wa.me/9779823221430?text=I%20want%20Classic%20Blue%20Jeans">ORDER NOW</a>
+</div>
+</div>
+
+<div class="product" data-category="jeans">
+<img src="https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=600" alt="Premium Denim">
+<div class="info">
+<h3>Premium Denim</h3>
+<div class="price">NPR 1,850</div>
+<a class="order" href="https://wa.me/9779823221430?text=I%20want%20Premium%20Denim">ORDER NOW</a>
+</div>
+</div>
+
+<div class="product" data-category="shirts">
+<img src="https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600" alt="Shirt">
+<div class="info">
+<h3>Premium Shirt</h3>
+<div class="price">NPR 1,200</div>
+<a class="order" href="https://wa.me/9779823221430?text=I%20want%20Premium%20Shirt">ORDER NOW</a>
+</div>
+</div>
+
+<div class="product" data-category="shirts">
+<img src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600" alt="Casual Shirt">
+<div class="info">
+<h3>Casual Shirt</h3>
+<div class="price">NPR 1,350</div>
+<a class="order" href="https://wa.me/9779823221430?text=I%20want%20Casual%20Shirt">ORDER NOW</a>
+</div>
+</div>
+
+<div class="product" data-category="tshirts">
+<img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600" alt="T-Shirt">
+<div class="info">
+<h3>Essential T-Shirt</h3>
+<div class="price">NPR 750</div>
+<a class="order" href="https://wa.me/9779823221430?text=I%20want%20Essential%20T-Shirt">ORDER NOW</a>
+</div>
+</div>
+
+<div class="product" data-category="tshirts">
+<img src="https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=600" alt="Premium T-Shirt">
+<div class="info">
+<h3>Premium T-Shirt</h3>
+<div class="price">NPR 950</div>
+<a class="order" href="https://wa.me/9779823221430?text=I%20want%20Premium%20T-Shirt">ORDER NOW</a>
+</div>
+</div>
+
+</div>
+</main>
+
+<footer>
+<h2 style="color:#c9a45c">MAMABELLA</h2>
+<p>Premium Clothing Brand</p>
+<p>Golbazar, Siraha, Nepal</p>
+<p>WhatsApp: +9779823221430</p>
+<a href="https://wa.me/9779823221430">Contact Us</a>
+<p>© 2026 MamaBella. All Rights Reserved.</p>
+</footer>
+
 <script>
-const WHATSAPP_NUMBER = "9779823221430";
-const products = [
- {id:1,name:"Classic Blue Jeans",category:"Jeans",price:1450,img:"https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=80"},
- {id:2,name:"Premium Denim",category:"Jeans",price:1850,img:"https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=700&q=80"},
- {id:3,name:"Everyday Shirt",category:"Shirts",price:1200,img:"https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=80"},
- {id:4,name:"Casual Shirt",category:"Shirts",price:1350,img:"https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=700&q=80"},
- {id:5,name:"Essential T-Shirt",category:"T-Shirts",price:750,img:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=80"},
- {id:6,name:"Premium T-Shirt",category:"T-Shirts",price:950,img:"https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=700&q=80"}
-];
-let cart = JSON.parse(localStorage.getItem("mamabella-cart") || "[]");
-let filter = "All";
-const money = n => "NPR " + n.toLocaleString("en-IN");
-function renderProducts(){
- const shown=products.filter(p=>filter==="All"||p.category===filter);
- document.getElementById("products").innerHTML=shown.map(p=>`
- <article class="product"><img src="${p.img}" alt="${p.name}" loading="lazy">
- <div class="info"><h3>${p.name}</h3><div class="price">${money(p.price)}</div>
- <button class="add" onclick="addToCart(${p.id})">Add to Cart</button></div></article>`).join("");
+function filter(category){
+document.querySelectorAll('.product').forEach(item=>{
+item.style.display =
+category==='all'||item.dataset.category===category
+?'block':'none';
+});
 }
-function save(){localStorage.setItem("mamabella-cart",JSON.stringify(cart));renderCart()}
-function addToCart(id){const item=cart.find(x=>x.id===id);item?item.qty++:cart.push({id,qty:1});save()}
-function renderCart(){
- document.getElementById("count").textContent=cart.reduce((s,x)=>s+x.qty,0);
- document.getElementById("cartItems").innerHTML=cart.length?cart.map(x=>{const p=products.find(y=>y.id===x.id);return `<div class="cartline"><span>${p.name} × ${x.qty}</span><strong>${money(p.price*x.qty)}</strong></div>`}).join(""):'<div class="empty">Your cart is empty.</div>';
- document.getElementById("total").textContent="Total: "+money(cart.reduce((s,x)=>s+products.find(p=>p.id===x.id).price*x.qty,0));
-}
-document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderProducts()}));
-document.getElementById("openCart").onclick=()=>document.getElementById("cartPanel").classList.add("open");
-document.getElementById("closeCart").onclick=()=>document.getElementById("cartPanel").classList.remove("open");
-document.getElementById("checkout").onclick=()=>{
- if(!cart.length){alert("Your cart is empty.");return;}
- const lines=cart.map(x=>{const p=products.find(y=>y.id===x.id);return `- ${p.name} × ${x.qty} (${money(p.price*x.qty)})`;});
- const total=cart.reduce((s,x)=>s+products.find(p=>p.id===x.id).price*x.qty,0);
- const text=encodeURIComponent(`Hello MamaBella, I want to order:\n${lines.join("\n")}\nTotal: ${money(total)}`);
- window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`,"_blank","noopener,noreferrer");
-};
-document.getElementById("year").textContent=new Date().getFullYear();
-renderProducts();renderCart();
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
 </script>
+
 </body>
 </html>
