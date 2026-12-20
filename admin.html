@@ -198,8 +198,7 @@ async function loadOrders(){
    if(s===o.status)option.selected=true;
    select.appendChild(option);
   });
-  select.onchange=()=>updateStatus(o.id,select.value);
-  div.appendChild(select);
+  select.onchange=()=>updateStatus(o.id,select.value,o);
   box.appendChild(div);
  });
 }
