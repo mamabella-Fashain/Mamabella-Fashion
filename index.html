@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,30 +54,13 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
   <h1>MAMABELLA</h1>
   <p>Premium Clothing for Men</p>
   <h2>Customer Login</h2>
-
   <label>Email Address</label>
-  <input id="authEmail" type="email" placeholder="Enter your email" autocomplete="email">
-
-  <label>Password</label>
-  <input id="authPassword" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password">
-
-  <button id="togglePasswordButton" type="button" onclick="togglePassword()">SHOW PASSWORD</button>
-  <button type="button" onclick="loginCustomer()">LOGIN</button>
-  <button type="button" onclick="forgotPassword()" style="background:#555">FORGOT PASSWORD</button>
-  <button type="button" onclick="signUpCustomer()">CREATE ACCOUNT</button>
-
-  <hr>
-  <h3>Login with Email OTP</h3>
-  <input id="otpEmail" type="email" placeholder="Enter your email" autocomplete="email">
+  <input id="otpEmail" type="email" placeholder="Enter your email" autocomplete="email" required>
   <button type="button" onclick="sendEmailOtp()">SEND EMAIL OTP</button>
-  <input id="emailOtpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter email OTP">
-  <button type="button" onclick="verifyEmailOtp()">VERIFY EMAIL OTP</button>
-
-  <hr>
-  <h3>Mobile OTP</h3>
-  <p>Mobile OTP is temporarily unavailable. Please use Email OTP or Email and Password.</p>
-
-  <p id="gateMessage">Login or create your MamaBella account.</p>
+  <label>6-Digit Email OTP</label>
+  <input id="emailOtpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="Enter 6-digit OTP">
+  <button type="button" onclick="verifyEmailOtp()">VERIFY OTP &amp; LOGIN</button>
+  <p id="gateMessage">Enter your email to receive a one-time password.</p>
  </div>
 </div>
 
@@ -211,49 +193,6 @@ function showAuthState(user){
  }
 }
 
-function togglePassword(){
- const field=document.getElementById("authPassword");
- const button=document.getElementById("togglePasswordButton");
- const visible=field.type==="password";
- field.type=visible?"text":"password";
- button.textContent=visible?"HIDE PASSWORD":"SHOW PASSWORD";
-}
-
-async function forgotPassword(){
- const email=document.getElementById("authEmail").value.trim();
- const msg=document.getElementById("gateMessage");
- if(!email){msg.textContent="Please enter your registered email address first.";return;}
- msg.textContent="Sending password reset link...";
- const redirectTo=window.location.origin+window.location.pathname;
- const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
- if(error){msg.textContent="Reset error: "+error.message;return;}
- msg.textContent="Password reset link sent. Check your email inbox and spam folder.";
-}
-
-async function signUpCustomer(){
- const email=document.getElementById("authEmail").value.trim();
- const password=document.getElementById("authPassword").value;
- const msg=document.getElementById("gateMessage");
- if(!email||password.length<6){msg.textContent="Enter a valid email and password (minimum 6 characters).";return;}
- msg.textContent="Creating account...";
- const {data,error}=await db.auth.signUp({email,password});
- if(error){msg.textContent="Signup error: "+error.message;return;}
- if(data.session){msg.textContent="Account created.";showAuthState(data.user);}
- else{msg.textContent="Account created. Check your email to confirm, then login.";}
-}
-
-async function loginCustomer(){
- const email=document.getElementById("authEmail").value.trim();
- const password=document.getElementById("authPassword").value;
- const msg=document.getElementById("gateMessage");
- if(!email||!password){msg.textContent="Enter email and password.";return;}
- msg.textContent="Logging in...";
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){msg.textContent="Login error: "+error.message;return;}
- msg.textContent="Login successful.";
- showAuthState(data.user);
-}
-
 async function logoutCustomer(){
  if(logoutInProgress)return;
  logoutInProgress=true;
@@ -262,9 +201,9 @@ async function logoutCustomer(){
   if(error)console.log("Logout:",error);
  }finally{
   document.getElementById("myOrders").innerHTML="";
-  document.getElementById("authEmail").value="";
-  document.getElementById("authPassword").value="";
-  document.getElementById("gateMessage").textContent="You have logged out. Please login.";
+  document.getElementById("otpEmail").value="";
+  document.getElementById("emailOtpCode").value="";
+  document.getElementById("gateMessage").textContent="You have logged out. Please login again.";
   showAuthState(null);
   logoutInProgress=false;
  }
@@ -290,12 +229,13 @@ async function loadMyOrders(){
  });
 }
 
-// Restore the saved login when the app is reopened.
+// Restore saved login when the app is reopened.
 async function restoreCustomerSession(){
  const {data,error}=await db.auth.getSession();
  if(error)console.log("Session restore:",error);
  showAuthState(data&&data.session?data.session.user:null);
 }
+
 db.auth.onAuthStateChange((_event,session)=>{
  showAuthState(session?session.user:null);
 });
@@ -304,20 +244,45 @@ restoreCustomerSession();
 async function sendEmailOtp(){
  const email=document.getElementById("otpEmail").value.trim();
  const msg=document.getElementById("gateMessage");
- if(!email){msg.textContent="Enter your email address.";return;}
+
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  msg.textContent="Please enter a valid email address.";
+  return;
+ }
+
  msg.textContent="Sending email OTP...";
- const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
- msg.textContent=error?"Email OTP error: "+error.message:"Email OTP sent. Check your inbox and spam folder.";
+ const {error}=await db.auth.signInWithOtp({
+  email,
+  options:{shouldCreateUser:true}
+ });
+
+ msg.textContent=error
+  ?"Email OTP error: "+error.message
+  :"Email OTP sent. Check your inbox and spam folder.";
 }
 
 async function verifyEmailOtp(){
  const email=document.getElementById("otpEmail").value.trim();
  const token=document.getElementById("emailOtpCode").value.trim();
  const msg=document.getElementById("gateMessage");
- if(!email||!token){msg.textContent="Enter email and OTP.";return;}
+
+ if(!email||!/^\d{6}$/.test(token)){
+  msg.textContent="Enter your email and the 6-digit OTP.";
+  return;
+ }
+
  msg.textContent="Verifying email OTP...";
- const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
- if(error){msg.textContent="Email OTP error: "+error.message;return;}
+ const {data,error}=await db.auth.verifyOtp({
+  email,
+  token,
+  type:"email"
+ });
+
+ if(error){
+  msg.textContent="Email OTP error: "+error.message;
+  return;
+ }
+
  msg.textContent="Login successful.";
  showAuthState(data.user);
 }
@@ -337,63 +302,130 @@ async function loadShopLogo(){
   if(!response.ok)throw new Error(await response.text());
   const data=await response.json();
   const logo=document.getElementById("shopLogo");
+
   if(data[0]&&data[0].logo_url){
    logo.src=data[0].logo_url+"?v="+Date.now();
    logo.hidden=false;
    document.getElementById("shopName").hidden=true;
   }
- }catch(error){console.log("Logo loading:",error);}
+ }catch(error){
+  console.log("Logo loading:",error);
+ }
 }
 
 async function loadLiveProducts(){
  const note=document.getElementById("catalogMessage");
  const grid=document.getElementById("productList");
  const select=document.getElementById("product");
+
  if(grid.children.length)return;
+
  try{
   const response=await fetch(
    SUPABASE_URL+"/rest/v1/products?select=name,price,description,image_url,sizes,colors&active=eq.true&order=created_at.desc",
    {cache:"no-store",headers:apiHeaders()}
   );
+
   const body=await response.text();
   if(!response.ok)throw new Error(body);
+
   products=JSON.parse(body);
-  if(!products.length){note.textContent="No active products found.";return;}
+  if(!products.length){
+   note.textContent="No active products found.";
+   return;
+  }
+
   select.innerHTML='<option value="">Choose Product</option>';
+
   products.forEach(item=>{
-   const card=document.createElement("div");card.className="product";
-   const img=document.createElement("img");img.src=item.image_url||"";img.alt=item.name||"Product";img.loading="lazy";
-   const title=document.createElement("h3");title.textContent=item.name;
-   const price=document.createElement("p");price.className="price";price.textContent="NPR "+Number(item.price).toLocaleString("en-IN");
-   const desc=document.createElement("p");desc.textContent=item.description||"";
+   const card=document.createElement("div");
+   card.className="product";
+
+   const img=document.createElement("img");
+   img.src=item.image_url||"";
+   img.alt=item.name||"Product";
+   img.loading="lazy";
+
+   const title=document.createElement("h3");
+   title.textContent=item.name;
+
+   const price=document.createElement("p");
+   price.className="price";
+   price.textContent="NPR "+Number(item.price).toLocaleString("en-IN");
+
+   const desc=document.createElement("p");
+   desc.textContent=item.description||"";
+
    const sizes=Array.isArray(item.sizes)?item.sizes:[];
    const colors=Array.isArray(item.colors)?item.colors:[];
-   const sizeText=document.createElement("p");sizeText.className="sizes";sizeText.textContent=sizes.length?"Available Sizes: "+sizes.join(", "):"Please contact us for sizes";
-   const colorText=document.createElement("p");colorText.className="sizes";colorText.textContent=colors.length?"Available Colors: "+colors.join(", "):"Please contact us for colors";
-   const btn=document.createElement("button");btn.type="button";btn.textContent="ORDER NOW";btn.onclick=()=>chooseProduct(item.name);
-   card.append(img,title,price,desc,sizeText,colorText,btn);grid.appendChild(card);
-   const option=document.createElement("option");option.value=item.name;option.textContent=item.name;select.appendChild(option);
+
+   const sizeText=document.createElement("p");
+   sizeText.className="sizes";
+   sizeText.textContent=sizes.length
+    ?"Available Sizes: "+sizes.join(", ")
+    :"Please contact us for sizes";
+
+   const colorText=document.createElement("p");
+   colorText.className="sizes";
+   colorText.textContent=colors.length
+    ?"Available Colors: "+colors.join(", ")
+    :"Please contact us for colors";
+
+   const btn=document.createElement("button");
+   btn.type="button";
+   btn.textContent="ORDER NOW";
+   btn.onclick=()=>chooseProduct(item.name);
+
+   card.append(img,title,price,desc,sizeText,colorText,btn);
+   grid.appendChild(card);
+
+   const option=document.createElement("option");
+   option.value=item.name;
+   option.textContent=item.name;
+   select.appendChild(option);
   });
+
   note.textContent="Fresh collection from MamaBella";
- }catch(error){note.textContent="Products could not load: "+error.message;}
+ }catch(error){
+  note.textContent="Products could not load: "+error.message;
+ }
 }
 
 function updateChoices(name){
  const item=products.find(p=>p.name===name);
  const size=document.getElementById("size");
  const color=document.getElementById("color");
+
  size.innerHTML='<option value="">Choose Size</option>';
  color.innerHTML='<option value="">Choose Color</option>';
- size.disabled=true;color.disabled=true;
+ size.disabled=true;
+ color.disabled=true;
+
  document.getElementById("sizeMessage").textContent="";
  document.getElementById("colorMessage").textContent="";
+
  if(!item)return;
+
  const sizes=Array.isArray(item.sizes)?item.sizes:[];
  const colors=Array.isArray(item.colors)?item.colors:[];
- sizes.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;size.appendChild(o);});
- colors.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;color.appendChild(o);});
+
+ sizes.forEach(v=>{
+  const o=document.createElement("option");
+  o.value=v;
+  o.textContent=v;
+  size.appendChild(o);
+ });
+
+ colors.forEach(v=>{
+  const o=document.createElement("option");
+  o.value=v;
+  o.textContent=v;
+  color.appendChild(o);
+ });
+
  if(sizes.length)size.disabled=false;
  else document.getElementById("sizeMessage").textContent="Sizes not listed. Contact MamaBella.";
+
  if(colors.length)color.disabled=false;
  else document.getElementById("colorMessage").textContent="Colors not listed. Contact MamaBella.";
 }
@@ -403,12 +435,17 @@ function chooseProduct(name){
  updateChoices(name);
  document.getElementById("order").scrollIntoView({behavior:"smooth"});
 }
-document.getElementById("product").addEventListener("change",function(){updateChoices(this.value);});
+
+document.getElementById("product").addEventListener("change",function(){
+ updateChoices(this.value);
+});
 
 document.getElementById("orderForm").addEventListener("submit",async function(e){
  e.preventDefault();
+
  const button=document.getElementById("submitButton");
  const status=document.getElementById("message");
+
  const order={
   customer_name:document.getElementById("customerName").value.trim(),
   phone:document.getElementById("phone").value.trim(),
@@ -419,27 +456,46 @@ document.getElementById("orderForm").addEventListener("submit",async function(e)
   address:document.getElementById("address").value.trim(),
   details:document.getElementById("details").value.trim()
  };
- if(!order.size||!order.color){status.textContent="Please choose size and color.";return;}
- button.disabled=true;button.textContent="SAVING ORDER...";status.textContent="Please wait...";
+
+ if(!order.size||!order.color){
+  status.textContent="Please choose size and color.";
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="SAVING ORDER...";
+ status.textContent="Please wait...";
+
  try{
   const {data:sessionData}=await db.auth.getSession();
   if(!sessionData.session)throw new Error("Please login before placing an order.");
+
   const {data:orderCode,error}=await db.rpc("place_customer_order",{
-   p_customer_name:order.customer_name,p_phone:order.phone,p_product:order.product,
-   p_size:order.size,p_quantity:order.quantity,p_address:order.address,
+   p_customer_name:order.customer_name,
+   p_phone:order.phone,
+   p_product:order.product,
+   p_size:order.size,
+   p_quantity:order.quantity,
+   p_address:order.address,
    p_details:"Color: "+order.color+(order.details?"\n"+order.details:"")
   });
+
   if(error)throw error;
   if(typeof orderCode!=="string"||!orderCode)throw new Error("Order ID was not returned.");
+
   status.textContent="Order saved! ID: "+orderCode+". Opening WhatsApp...";
+
   const message="MAMABELLA CUSTOMER ORDER\n\n"+
    "Order ID: "+orderCode+"\nName: "+order.customer_name+"\nPhone: "+order.phone+
    "\nProduct: "+order.product+"\nSize: "+order.size+"\nColor: "+order.color+
    "\nQuantity: "+order.quantity+"\nAddress: "+order.address+"\nDetails: "+order.details;
+
   window.location.href="https://wa.me/9779823221430?text="+encodeURIComponent(message);
+
  }catch(error){
   status.textContent="Order error: "+error.message;
-  button.disabled=false;button.textContent="SEND ORDER ON WHATSAPP";
+  button.disabled=false;
+  button.textContent="SEND ORDER ON WHATSAPP";
  }
 });
 
@@ -448,28 +504,55 @@ async function trackOrder(){
  const phoneNumber=document.getElementById("trackPhone").value.trim();
  const result=document.getElementById("trackResult");
  const button=document.getElementById("trackButton");
- if(!id||!phoneNumber){result.textContent="Enter Order ID and Phone Number.";return;}
- button.disabled=true;result.textContent="Checking order...";
+
+ if(!id||!phoneNumber){
+  result.textContent="Enter Order ID and Phone Number.";
+  return;
+ }
+
+ button.disabled=true;
+ result.textContent="Checking order...";
+
  try{
   const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/track_customer_order",{
-   method:"POST",headers:apiHeaders(true),
+   method:"POST",
+   headers:apiHeaders(true),
    body:JSON.stringify({p_order_id:id,p_phone:phoneNumber})
   });
+
   const body=await response.text();
   if(!response.ok)throw new Error(body);
+
   const data=JSON.parse(body);
-  if(!data){result.textContent="Order not found. Check ID and phone number.";return;}
+
+  if(!data){
+   result.textContent="Order not found. Check ID and phone number.";
+   return;
+  }
+
   result.textContent="";
-  const heading=document.createElement("h3");heading.textContent="Your Order Details";result.appendChild(heading);
+
+  const heading=document.createElement("h3");
+  heading.textContent="Your Order Details";
+  result.appendChild(heading);
+
   [
    "Order ID: "+(data.order_code||id),
    "Product: "+(data.product||""),
    "Size: "+(data.size||""),
    "Quantity: "+(data.quantity||""),
    "Order Status: "+(data.status||"New")
-  ].forEach(value=>{const p=document.createElement("p");p.textContent=value;result.appendChild(p);});
- }catch(error){result.textContent="Tracking error: "+error.message;}
- finally{button.disabled=false;}
+  ].forEach(value=>{
+   const p=document.createElement("p");
+   p.textContent=value;
+   result.appendChild(p);
+  });
+
+ }catch(error){
+  result.textContent="Tracking error: "+error.message;
+ }finally{
+  button.disabled=false;
+ }
 }
 
 function toggleMamaBellaAssistant(){
@@ -480,31 +563,53 @@ function toggleMamaBellaAssistant(){
 
 function mamaBellaAnswer(question){
  const q=question.toLowerCase();
- if(/price|cost|rate|कीमत|दाम/.test(q))return "Product prices are shown in the Shop section. Open a product to see its current price.";
- if(/size|sizing|measurement|साइज|नाप/.test(q))return "Available sizes are shown on each product. For help, WhatsApp MamaBella: +977 9823221430.";
- if(/color|colour|रंग/.test(q))return "Available colours are shown on the product card. Contact MamaBella if you need another colour.";
- if(/order|buy|purchase|ऑर्डर|खरीद/.test(q))return "Choose a product, select size and colour, then complete the Customer Order Form.";
- if(/track|status|delivery|shipping|डिलीवरी|ट्रैक/.test(q))return "Open Track Order and enter your Order ID and phone number.";
- if(/return|exchange|refund|वापस|बदल/.test(q))return "For return or exchange requests, contact MamaBella on WhatsApp: +977 9823221430.";
- if(/contact|phone|whatsapp|address|location|संपर्क/.test(q))return "MamaBella, Golbazar, Siraha, Nepal. WhatsApp: +977 9823221430.";
- if(/hello|hi|namaste|नमस्ते/.test(q))return "Namaste! 😊 Welcome to MamaBella. How can I help you?";
+
+ if(/price|cost|rate|कीमत|दाम/.test(q))
+  return "Product prices are shown in the Shop section. Open a product to see its current price.";
+
+ if(/size|sizing|measurement|साइज|नाप/.test(q))
+  return "Available sizes are shown on each product. For help, WhatsApp MamaBella: +977 9823221430.";
+
+ if(/color|colour|रंग/.test(q))
+  return "Available colours are shown on the product card. Contact MamaBella if you need another colour.";
+
+ if(/order|buy|purchase|ऑर्डर|खरीद/.test(q))
+  return "Choose a product, select size and colour, then complete the Customer Order Form.";
+
+ if(/track|status|delivery|shipping|डिलीवरी|ट्रैक/.test(q))
+  return "Open Track Order and enter your Order ID and phone number.";
+
+ if(/return|exchange|refund|वापस|बदल/.test(q))
+  return "For return or exchange requests, contact MamaBella on WhatsApp: +977 9823221430.";
+
+ if(/contact|phone|whatsapp|address|location|संपर्क/.test(q))
+  return "MamaBella, Golbazar, Siraha, Nepal. WhatsApp: +977 9823221430.";
+
+ if(/hello|hi|namaste|नमस्ते/.test(q))
+  return "Namaste! 😊 Welcome to MamaBella. How can I help you?";
+
  return "I can help with product prices, sizes, colours, orders, order tracking and contact details. WhatsApp: +977 9823221430.";
 }
 
 function sendMamaBellaQuestion(event){
  event.preventDefault();
+
  const input=document.getElementById("mbAiInput");
  const question=input.value.trim();
  if(!question)return;
+
  const area=document.getElementById("mbAiMessages");
+
  const user=document.createElement("div");
  user.className="mbAiMsg mbAiUser";
  user.textContent=question;
  area.appendChild(user);
+
  const answer=document.createElement("div");
  answer.className="mbAiMsg mbAiBot";
  answer.textContent=mamaBellaAnswer(question);
  area.appendChild(answer);
+
  input.value="";
  area.scrollTop=area.scrollHeight;
 }
