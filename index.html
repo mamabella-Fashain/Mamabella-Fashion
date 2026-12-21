@@ -58,6 +58,7 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 
   <label>Email Address</label>
   <input id="authEmail" type="email" placeholder="Enter your email" autocomplete="email">
+
   <label>Password</label>
   <input id="authPassword" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password">
 
@@ -74,11 +75,8 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
   <button type="button" onclick="verifyEmailOtp()">VERIFY EMAIL OTP</button>
 
   <hr>
-  <h3>Login with Mobile OTP</h3>
-  <input id="otpPhone" type="tel" placeholder="International format, e.g. +97798XXXXXXXX" autocomplete="tel">
-  <button type="button" onclick="sendPhoneOtp()">SEND MOBILE OTP</button>
-  <input id="phoneOtpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter mobile OTP">
-  <button type="button" onclick="verifyPhoneOtp()">VERIFY MOBILE OTP</button>
+  <h3>Mobile OTP</h3>
+  <p>Mobile OTP is temporarily unavailable. Please use Email OTP or Email and Password.</p>
 
   <p id="gateMessage">Login or create your MamaBella account.</p>
  </div>
@@ -272,8 +270,6 @@ async function logoutCustomer(){
  }
 }
 
-/* Keep the customer session when the app is closed or backgrounded. */
-
 async function loadMyOrders(){
  const area=document.getElementById("myOrders");
  if(!currentCustomer){area.textContent="Please login first.";return;}
@@ -322,30 +318,6 @@ async function verifyEmailOtp(){
  msg.textContent="Verifying email OTP...";
  const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
  if(error){msg.textContent="Email OTP error: "+error.message;return;}
- msg.textContent="Login successful.";
- showAuthState(data.user);
-}
-
-async function sendPhoneOtp(){
- const phone=document.getElementById("otpPhone").value.trim();
- const msg=document.getElementById("gateMessage");
- if(!/^\+[1-9]\d{7,14}$/.test(phone)){
-  msg.textContent="Enter phone in international format, e.g. +97798XXXXXXXX.";
-  return;
- }
- msg.textContent="Sending mobile OTP...";
- const {error}=await db.auth.signInWithOtp({phone});
- msg.textContent=error?"Mobile OTP error: "+error.message:"Mobile OTP sent.";
-}
-
-async function verifyPhoneOtp(){
- const phone=document.getElementById("otpPhone").value.trim();
- const token=document.getElementById("phoneOtpCode").value.trim();
- const msg=document.getElementById("gateMessage");
- if(!phone||!token){msg.textContent="Enter mobile number and OTP.";return;}
- msg.textContent="Verifying mobile OTP...";
- const {data,error}=await db.auth.verifyOtp({phone,token,type:"sms"});
- if(error){msg.textContent="Mobile OTP error: "+error.message;return;}
  msg.textContent="Login successful.";
  showAuthState(data.user);
 }
@@ -505,6 +477,7 @@ function toggleMamaBellaAssistant(){
  panel.style.display=panel.style.display==="block"?"none":"block";
  if(panel.style.display==="block")document.getElementById("mbAiInput").focus();
 }
+
 function mamaBellaAnswer(question){
  const q=question.toLowerCase();
  if(/price|cost|rate|कीमत|दाम/.test(q))return "Product prices are shown in the Shop section. Open a product to see its current price.";
@@ -517,6 +490,7 @@ function mamaBellaAnswer(question){
  if(/hello|hi|namaste|नमस्ते/.test(q))return "Namaste! 😊 Welcome to MamaBella. How can I help you?";
  return "I can help with product prices, sizes, colours, orders, order tracking and contact details. WhatsApp: +977 9823221430.";
 }
+
 function sendMamaBellaQuestion(event){
  event.preventDefault();
  const input=document.getElementById("mbAiInput");
