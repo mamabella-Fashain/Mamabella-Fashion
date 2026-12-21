@@ -53,14 +53,18 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
  <div class="login-card">
   <h1>MAMABELLA</h1>
   <p>Premium Clothing for Men</p>
-  <h2>Customer Login</h2>
-  <label>Email Address</label>
+  <h2>Login / Create Account</h2>
+  <p>Use your email for secure one-time password login.</p>
+  <label for="otpEmail">Email Address</label>
   <input id="otpEmail" type="email" placeholder="Enter your email" autocomplete="email" required>
-  <button type="button" onclick="sendEmailOtp()">SEND EMAIL OTP</button>
-  <label>6-Digit Email OTP</label>
-  <input id="emailOtpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="Enter 6-digit OTP">
-  <button type="button" onclick="verifyEmailOtp()">VERIFY OTP &amp; LOGIN</button>
-  <p id="gateMessage">Enter your email to receive a one-time password.</p>
+  <button id="sendOtpButton" type="button" onclick="sendEmailOtp()">CONTINUE WITH EMAIL OTP</button>
+  <div id="otpVerifyArea" style="display:none">
+   <label for="emailOtpCode">6-Digit Email OTP</label>
+   <input id="emailOtpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="Enter 6-digit OTP">
+   <button id="verifyOtpButton" type="button" onclick="verifyEmailOtp()">VERIFY OTP &amp; LOGIN</button>
+   <button type="button" onclick="sendEmailOtp()" style="background:#555">RESEND OTP</button>
+  </div>
+  <p id="gateMessage">Enter your email and continue. New customers will be registered automatically.</p>
  </div>
 </div>
 
@@ -204,6 +208,7 @@ async function logoutCustomer(){
   document.getElementById("otpEmail").value="";
   document.getElementById("emailOtpCode").value="";
   document.getElementById("gateMessage").textContent="You have logged out. Please login again.";
+  document.getElementById("otpVerifyArea").style.display="none";
   showAuthState(null);
   logoutInProgress=false;
  }
@@ -244,39 +249,52 @@ restoreCustomerSession();
 async function sendEmailOtp(){
  const email=document.getElementById("otpEmail").value.trim();
  const msg=document.getElementById("gateMessage");
+ const sendButton=document.getElementById("sendOtpButton");
+ const verifyArea=document.getElementById("otpVerifyArea");
 
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
   msg.textContent="Please enter a valid email address.";
   return;
  }
 
+ sendButton.disabled=true;
  msg.textContent="Sending email OTP...";
  const {error}=await db.auth.signInWithOtp({
   email,
   options:{shouldCreateUser:true}
  });
+ sendButton.disabled=false;
 
- msg.textContent=error
-  ?"Email OTP error: "+error.message
-  :"Email OTP sent. Check your inbox and spam folder.";
+ if(error){
+  verifyArea.style.display="none";
+  msg.textContent="Email OTP error: "+error.message;
+  return;
+ }
+
+ verifyArea.style.display="block";
+ msg.textContent="Email OTP sent. Check your inbox and spam folder, then enter the 6-digit code.";
+ document.getElementById("emailOtpCode").focus();
 }
 
 async function verifyEmailOtp(){
  const email=document.getElementById("otpEmail").value.trim();
  const token=document.getElementById("emailOtpCode").value.trim();
  const msg=document.getElementById("gateMessage");
+ const verifyButton=document.getElementById("verifyOtpButton");
 
  if(!email||!/^\d{6}$/.test(token)){
   msg.textContent="Enter your email and the 6-digit OTP.";
   return;
  }
 
+ verifyButton.disabled=true;
  msg.textContent="Verifying email OTP...";
  const {data,error}=await db.auth.verifyOtp({
   email,
   token,
   type:"email"
  });
+ verifyButton.disabled=false;
 
  if(error){
   msg.textContent="Email OTP error: "+error.message;
