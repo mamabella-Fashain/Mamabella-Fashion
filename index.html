@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,9 +36,6 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 .login-card button{width:100%;margin:7px 0}
 #gateMessage{font-weight:bold;overflow-wrap:anywhere}
 #siteContent{display:none}
-.password-wrap{position:relative}
-
-/* MamaBella Assistant */
 #mbAiButton{position:fixed;right:18px;bottom:18px;z-index:9998;background:#111;color:#d8b45a;border:2px solid #d8b45a;border-radius:30px;padding:14px 18px;box-shadow:0 3px 14px #0004}
 #mbAiPanel{display:none;position:fixed;right:14px;bottom:78px;z-index:9999;width:min(360px,calc(100vw - 28px));height:440px;max-height:65vh;background:#fff;border:1px solid #d8b45a;border-radius:14px;box-shadow:0 5px 25px #0004;overflow:hidden}
 #mbAiHead{background:#111;color:#d8b45a;padding:14px;font-weight:bold;display:flex;justify-content:space-between}
@@ -52,31 +50,47 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 </head>
 <body>
 
-<!-- CUSTOMER LOGIN -->
 <div id="loginGate">
  <div class="login-card">
   <h1>MAMABELLA</h1>
   <p>Premium Clothing for Men</p>
   <h2>Customer Login</h2>
-  <label for="authEmail">Email Address</label>
+
+  <label>Email Address</label>
   <input id="authEmail" type="email" placeholder="Enter your email" autocomplete="email">
-  <label for="authPassword">Password</label>
+  <label>Password</label>
   <input id="authPassword" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password">
+
   <button id="togglePasswordButton" type="button" onclick="togglePassword()">SHOW PASSWORD</button>
   <button type="button" onclick="loginCustomer()">LOGIN</button>
   <button type="button" onclick="forgotPassword()" style="background:#555">FORGOT PASSWORD</button>
   <button type="button" onclick="signUpCustomer()">CREATE ACCOUNT</button>
+
+  <hr>
+  <h3>Login with Email OTP</h3>
+  <input id="otpEmail" type="email" placeholder="Enter your email" autocomplete="email">
+  <button type="button" onclick="sendEmailOtp()">SEND EMAIL OTP</button>
+  <input id="emailOtpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter email OTP">
+  <button type="button" onclick="verifyEmailOtp()">VERIFY EMAIL OTP</button>
+
+  <hr>
+  <h3>Login with Mobile OTP</h3>
+  <input id="otpPhone" type="tel" placeholder="International format, e.g. +97798XXXXXXXX" autocomplete="tel">
+  <button type="button" onclick="sendPhoneOtp()">SEND MOBILE OTP</button>
+  <input id="phoneOtpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter mobile OTP">
+  <button type="button" onclick="verifyPhoneOtp()">VERIFY MOBILE OTP</button>
+
   <p id="gateMessage">Login or create your MamaBella account.</p>
  </div>
 </div>
 
-<!-- WEBSITE CONTENT -->
 <div id="siteContent">
 <header>
 <img id="shopLogo" alt="MamaBella Logo" hidden style="width:min(90vw,500px);height:auto;max-width:100%;margin:auto">
 <h1 id="shopName">MAMABELLA</h1>
 <p>Premium Jeans, Shirts &amp; T-Shirts</p>
 </header>
+
 <nav>
 <a href="#home">Home</a>
 <a href="#shop">Shop</a>
@@ -85,16 +99,19 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <a href="#track">Track Order</a>
 <a href="#contact">Contact</a>
 </nav>
+
 <section class="hero" id="home">
 <h2>Style That Defines You</h2>
 <p>Premium Clothing for Men | Quality | Comfort | Style</p>
 <a href="#shop"><button type="button">EXPLORE COLLECTION</button></a>
 </section>
+
 <section class="section" id="shop">
 <h2>Our Collection</h2>
 <p id="catalogMessage" style="text-align:center">Loading collection...</p>
 <div class="products" id="productList"></div>
 </section>
+
 <section class="section" id="account">
 <h2>My Account</h2>
 <div class="order">
@@ -104,6 +121,7 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <div id="myOrders"></div>
 </div>
 </section>
+
 <section class="section" id="order">
 <h2>Customer Order Form</h2>
 <div class="order">
@@ -132,6 +150,7 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 </form>
 </div>
 </section>
+
 <section class="section" id="track">
 <h2>Track Your Order</h2>
 <div class="order">
@@ -143,6 +162,7 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <div id="trackResult"></div>
 </div>
 </section>
+
 <footer id="contact">
 <h2 style="color:#d8b45a">MAMABELLA</h2>
 <p>Premium Clothing for Men</p>
@@ -151,7 +171,6 @@ footer{background:#111;color:white;text-align:center;padding:25px;margin-top:35p
 <p>© 2026 MamaBella. All Rights Reserved.</p>
 </footer>
 
-<!-- CUSTOMER FAQ ASSISTANT -->
 <button id="mbAiButton" type="button" onclick="toggleMamaBellaAssistant()">💬 MamaBella Help</button>
 <div id="mbAiPanel" role="dialog" aria-label="MamaBella customer help">
  <div id="mbAiHead">
@@ -175,7 +194,7 @@ const SUPABASE_URL="https://egjmrblirkitglejjduh.supabase.co";
 const SUPABASE_KEY="sb_publishable_AGsfKq87JmEbojYjdQbMGw_c6XKlqxI";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
- auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 });
 
 let products=[];
@@ -188,7 +207,7 @@ function showAuthState(user){
  document.getElementById("loginGate").style.display=loggedIn?"none":"flex";
  document.getElementById("siteContent").style.display=loggedIn?"block":"none";
  if(loggedIn){
-  document.getElementById("authStatus").textContent="Logged in: "+user.email;
+  document.getElementById("authStatus").textContent="Logged in: "+(user.email||user.phone||"Customer");
   loadShopLogo();
   loadLiveProducts();
  }
@@ -205,11 +224,7 @@ function togglePassword(){
 async function forgotPassword(){
  const email=document.getElementById("authEmail").value.trim();
  const msg=document.getElementById("gateMessage");
- if(!email){
-  msg.textContent="Please enter your registered email address first.";
-  document.getElementById("authEmail").focus();
-  return;
- }
+ if(!email){msg.textContent="Please enter your registered email address first.";return;}
  msg.textContent="Sending password reset link...";
  const redirectTo=window.location.origin+window.location.pathname;
  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
@@ -221,19 +236,12 @@ async function signUpCustomer(){
  const email=document.getElementById("authEmail").value.trim();
  const password=document.getElementById("authPassword").value;
  const msg=document.getElementById("gateMessage");
- if(!email||password.length<6){
-  msg.textContent="Enter a valid email and password (minimum 6 characters).";
-  return;
- }
+ if(!email||password.length<6){msg.textContent="Enter a valid email and password (minimum 6 characters).";return;}
  msg.textContent="Creating account...";
  const {data,error}=await db.auth.signUp({email,password});
  if(error){msg.textContent="Signup error: "+error.message;return;}
- if(data.session){
-  msg.textContent="Account created.";
-  showAuthState(data.user);
- }else{
-  msg.textContent="Account created. Check your email to confirm, then login.";
- }
+ if(data.session){msg.textContent="Account created.";showAuthState(data.user);}
+ else{msg.textContent="Account created. Check your email to confirm, then login.";}
 }
 
 async function loginCustomer(){
@@ -264,29 +272,7 @@ async function logoutCustomer(){
  }
 }
 
-/* LOG OUT WHEN CUSTOMER LEAVES OR CLOSES THE WEBSITE/APP */
-async function forceLoginNextTime(){
- if(logoutInProgress)return;
- logoutInProgress=true;
- try{
-  await db.auth.signOut({scope:"local"});
- }catch(error){
-  console.log("Session cleanup:",error);
- }finally{
-  document.getElementById("myOrders").innerHTML="";
-  document.getElementById("authEmail").value="";
-  document.getElementById("authPassword").value="";
-  document.getElementById("gateMessage").textContent="Please login to continue.";
-  showAuthState(null);
-  logoutInProgress=false;
- }
-}
-document.addEventListener("visibilitychange",function(){
- if(document.visibilityState==="hidden")forceLoginNextTime();
-});
-window.addEventListener("pagehide",function(){
- forceLoginNextTime();
-});
+/* Keep the customer session when the app is closed or backgrounded. */
 
 async function loadMyOrders(){
  const area=document.getElementById("myOrders");
@@ -308,7 +294,61 @@ async function loadMyOrders(){
  });
 }
 
-showAuthState(null);
+// Restore the saved login when the app is reopened.
+async function restoreCustomerSession(){
+ const {data,error}=await db.auth.getSession();
+ if(error)console.log("Session restore:",error);
+ showAuthState(data&&data.session?data.session.user:null);
+}
+db.auth.onAuthStateChange((_event,session)=>{
+ showAuthState(session?session.user:null);
+});
+restoreCustomerSession();
+
+async function sendEmailOtp(){
+ const email=document.getElementById("otpEmail").value.trim();
+ const msg=document.getElementById("gateMessage");
+ if(!email){msg.textContent="Enter your email address.";return;}
+ msg.textContent="Sending email OTP...";
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+ msg.textContent=error?"Email OTP error: "+error.message:"Email OTP sent. Check your inbox and spam folder.";
+}
+
+async function verifyEmailOtp(){
+ const email=document.getElementById("otpEmail").value.trim();
+ const token=document.getElementById("emailOtpCode").value.trim();
+ const msg=document.getElementById("gateMessage");
+ if(!email||!token){msg.textContent="Enter email and OTP.";return;}
+ msg.textContent="Verifying email OTP...";
+ const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
+ if(error){msg.textContent="Email OTP error: "+error.message;return;}
+ msg.textContent="Login successful.";
+ showAuthState(data.user);
+}
+
+async function sendPhoneOtp(){
+ const phone=document.getElementById("otpPhone").value.trim();
+ const msg=document.getElementById("gateMessage");
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)){
+  msg.textContent="Enter phone in international format, e.g. +97798XXXXXXXX.";
+  return;
+ }
+ msg.textContent="Sending mobile OTP...";
+ const {error}=await db.auth.signInWithOtp({phone});
+ msg.textContent=error?"Mobile OTP error: "+error.message:"Mobile OTP sent.";
+}
+
+async function verifyPhoneOtp(){
+ const phone=document.getElementById("otpPhone").value.trim();
+ const token=document.getElementById("phoneOtpCode").value.trim();
+ const msg=document.getElementById("gateMessage");
+ if(!phone||!token){msg.textContent="Enter mobile number and OTP.";return;}
+ msg.textContent="Verifying mobile OTP...";
+ const {data,error}=await db.auth.verifyOtp({phone,token,type:"sms"});
+ if(error){msg.textContent="Mobile OTP error: "+error.message;return;}
+ msg.textContent="Login successful.";
+ showAuthState(data.user);
+}
 
 function apiHeaders(json=false){
  const h={"apikey":SUPABASE_KEY};
@@ -460,7 +500,6 @@ async function trackOrder(){
  finally{button.disabled=false;}
 }
 
-/* MamaBella FAQ Assistant */
 function toggleMamaBellaAssistant(){
  const panel=document.getElementById("mbAiPanel");
  panel.style.display=panel.style.display==="block"?"none":"block";
